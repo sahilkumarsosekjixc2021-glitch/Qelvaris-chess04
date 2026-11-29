@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { createEngine } from "./engine";
+import { createEngine, IMPORT_REFINE } from "./engine";
+import { poolSize, runPool } from "./analysePool";
 import { buildFindings } from "./findings";
 import { analyseGame as buildRecord, computeLeaks, loadReviewedGames } from "./leaks";
 import { listGames, makeGameRecord, saveReviewedGame } from "./library";
@@ -18,6 +19,17 @@ const SOURCES = [
   { id: "chesscom", label: "Chess.com" },
   { id: "pgn", label: "Upload PGN" }, // shown through tx()
 ];
+
+function stopEngines(ref) {
+  for (const engine of ref.current || []) {
+    try {
+      engine.stop();
+    } catch {
+      /* ignore */
+    }
+  }
+  ref.current = null;
+}
 
 function goTo(page) {
   window.dispatchEvent(new CustomEvent("qelvaris-navigate", { detail: page }));
@@ -54,7 +66,7 @@ export default function Connect() {
 
   const cancelRef = useRef(false);
   const abortRef = useRef(null);
-  const engineRef = useRef(null);
+  const engineRef = useRef(null); // ab array: ek se zyada engine ek saath chalte hain
 
   const busy = stage === "fetching" || stage === "analysing";
 
@@ -98,7 +110,7 @@ export default function Connect() {
     () => () => {
       cancelRef.current = true;
       if (abortRef.current) abortRef.current.abort();
-      if (engineRef.current) engineRef.current.stop();
+      stopEngines(engineRef);
     },
     []
   );
@@ -109,7 +121,7 @@ export default function Connect() {
   function stop() {
     cancelRef.current = true;
     if (abortRef.current) abortRef.current.abort();
-    if (engineRef.current) engineRef.current.stop();
+    stopEngines(engineRef);
   }
 
   async function run() {
@@ -129,7 +141,7 @@ export default function Connect() {
       setSetting("connectUsername", username.trim()).catch(() => {});
       setSetting("connectSource", source).catch(() => {});
 
-      const depth = Number(await getSetting("engineDepth", 8)) || 8;
+      const depth = Number(await getSetting("engineDepth", 12)) || 12;
       const signal = abortRef.current.signal;
 
       let items = [];
@@ -169,48 +181,51 @@ export default function Connect() {
       setDone(prepared.filter((p) => existingIds.has(p.id)).length);
       setStage("analysing");
 
-      const engine = createEngine({ multiPv: 2 });
-      engineRef.current = engine;
-
+      // Naye games ko kai Stockfish worker ek saath analyse karte hain (har ek apna CPU core leta hai)
+      const todo = prepared.filter((p) => !existingIds.has(p.id));
       const startedAt = Date.now();
       let analysed = 0;
-      const pending = prepared.filter((p) => !existingIds.has(p.id)).length;
+      const pending = todo.length;
 
-      for (const item of prepared) {
-        if (cancelRef.current) break;
-        if (existingIds.has(item.id)) continue;
+      engineRef.current = [];
 
-        const userColor = colorFor(item.parsed.headers, username);
-        const game = makeGameRecord(item.parsed, {
-          id: item.id,
-          source: item.source,
-          date: item.date,
-          userColor,
-          opening: item.parsed.headers.Opening || "",
-        });
+      await runPool({
+        items: todo,
+        size: poolSize(),
+        engines: engineRef.current,
+        makeEngine: () => createEngine({ multiPv: 2, refineMultiPv: 2 }),
+        isCancelled: () => cancelRef.current,
+        work: async (item, engine) => {
+          const userColor = colorFor(item.parsed.headers, username);
+          const game = makeGameRecord(item.parsed, {
+            id: item.id,
+            source: item.source,
+            date: item.date,
+            userColor,
+            opening: item.parsed.headers.Opening || "",
+          });
 
-        const evals = await engine.analyseGame(item.parsed, { depth });
-        const moves = gradeAll(item.parsed, evals);
-        const saved = await saveReviewedGame({ game, parsed: item.parsed, moves, depth });
+          const evals = await engine.analyseGame(item.parsed, { depth, refineOptions: IMPORT_REFINE });
+          const moves = gradeAll(item.parsed, evals);
+          const saved = await saveReviewedGame({ game, parsed: item.parsed, moves, depth });
 
-        const record = buildRecord(saved, item.parsed, moves);
-        record.opening = saved.opening || record.opening;
+          const record = buildRecord(saved, item.parsed, moves);
+          record.opening = saved.opening || record.opening;
 
-        all = [...all, record];
-        analysed += 1;
-        setRecords(all);
-        setDone((d) => d + 1);
-        setEta(Math.round(((Date.now() - startedAt) / analysed / 1000) * (pending - analysed)));
-      }
+          all = [...all, record];
+          analysed += 1;
+          setRecords(all);
+          setDone((d) => d + 1);
+          setEta(Math.round(((Date.now() - startedAt) / analysed / 1000) * (pending - analysed)));
+        },
+      });
 
-      engine.stop();
       engineRef.current = null;
       setStage(cancelRef.current ? "stopped" : "done");
       track(cancelRef.current ? "connect_stopped" : "connect_done", { source, games: prepared.length, analysed });
     } catch (err) {
       console.error("Connect failed:", err);
-      if (engineRef.current) engineRef.current.stop();
-      engineRef.current = null;
+      stopEngines(engineRef);
 
       const message = friendlyError(err, cancelRef.current);
       if (message) track("connect_error", { source, message: String(message).slice(0, 100) });
@@ -484,4 +499,4 @@ export default function Connect() {
       </div>
     </div>
   );
-}
+}

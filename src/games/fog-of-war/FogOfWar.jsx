@@ -8,6 +8,12 @@ import {
 } from "./fogEngine";
 import { getVisibility, createVisibleFen } from "./fogVisibility";
 import "./FogOfWar.css";
+import "./FogOfWarArena.css";
+import FogIcon from "./FogIcons";
+import ModeSetup from "../shared/ModeSetup";
+import background from "./assets/fog-bg.webp";
+import pawnWhite from "./assets/fog-pawn-w.webp";
+import pawnBlack from "./assets/fog-pawn-b.webp";
 
 const TIME_OPTIONS = [
   { id: "1+0", label: "1 min", base: 60, inc: 0 },
@@ -17,6 +23,41 @@ const TIME_OPTIONS = [
   { id: "15+10", label: "15+10", base: 900, inc: 10 },
   { id: "none", label: "No limit", base: null, inc: 0 },
 ];
+
+// Square colours handed to the board through CSS variables.
+const BOARD_THEMES = [
+  { id: "midnight", name: "Midnight", light: "#8ea3b9", dark: "#26364f", fogLight: "#2f3f58", fogDark: "#0e1522" },
+  { id: "ice", name: "Ice", light: "#cfdde9", dark: "#5f82a5", fogLight: "#4a6179", fogDark: "#182534" },
+  { id: "teal", name: "Teal", light: "#98c6c1", dark: "#2b6268", fogLight: "#2c4f55", fogDark: "#0c1f24" },
+  { id: "emerald", name: "Emerald", light: "#b4c8ac", dark: "#466b4f", fogLight: "#334b3b", fogDark: "#101c15" },
+  { id: "violet", name: "Violet", light: "#b3a9d2", dark: "#4d4076", fogLight: "#39315a", fogDark: "#141025" },
+  { id: "slate", name: "Slate", light: "#bcc1ca", dark: "#555e6d", fogLight: "#3d4450", fogDark: "#15181e" },
+];
+
+const THEME_KEY = "fog-board-theme";
+
+function ThemePicker({ value, onChange }) {
+  return (
+    <div className="qa-themes" role="group" aria-label="Board theme">
+      {BOARD_THEMES.map((theme) => (
+        <button
+          key={theme.id}
+          type="button"
+          className="qa-theme"
+          aria-pressed={value === theme.id}
+          onClick={() => onChange(theme.id)}
+        >
+          <span
+            className="qa-swatch"
+            style={{ "--sw-l": theme.light, "--sw-d": theme.dark }}
+            aria-hidden="true"
+          />
+          {theme.name}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 const AI_LEVELS = ["Beginner", "Easy", "Medium", "Hard", "Master"];
 const PIECE_VALUE = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
@@ -47,6 +88,11 @@ const fmt = (seconds) =>
   seconds === Infinity
     ? "∞"
     : `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+
+const fmtClock = (seconds) =>
+  seconds === Infinity
+    ? "∞"
+    : `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
 
 function notate(board, from, to, promo = "q") {
   const piece = board[from];
@@ -95,62 +141,6 @@ function Icon({ children, size = 18 }) {
   );
 }
 
-function BackIcon() {
-  return (
-    <Icon>
-      <path d="m15 18-6-6 6-6" />
-      <path d="M9 12h12" />
-    </Icon>
-  );
-}
-
-function RestartIcon() {
-  return (
-    <Icon>
-      <path d="M3 12a9 9 0 1 0 3-6.7" />
-      <path d="M3 4v5h5" />
-      <path d="M12 7v5l3 2" />
-    </Icon>
-  );
-}
-
-function FlipIcon() {
-  return (
-    <Icon>
-      <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
-      <path d="M9 9l-5-5M15 9l5-5M9 15l-5 5M15 15l5 5" />
-    </Icon>
-  );
-}
-
-function ThemeIcon() {
-  return (
-    <Icon>
-      <circle cx="12" cy="12" r="9" />
-      <path d="M12 3v18a9 9 0 0 0 0-18z" fill="currentColor" />
-    </Icon>
-  );
-}
-
-function FlagIcon() {
-  return (
-    <Icon>
-      <path d="M5 21V5" />
-      <path d="M5 5c5-4 9 4 14 0v11c-5 4-9-4-14 0" />
-    </Icon>
-  );
-}
-
-function DrawIcon() {
-  return (
-    <Icon>
-      <path d="M8 12h8" />
-      <path d="M12 8v8" />
-      <circle cx="12" cy="12" r="9" />
-    </Icon>
-  );
-}
-
 function ChatIcon() {
   return (
     <Icon>
@@ -187,7 +177,30 @@ export default function FogOfWar({ onBack }) {
   const [humanColor, setHumanColor] = useState("w");
 
   const [autoFlip, setAutoFlip] = useState(true);
-  const [altTheme, setAltTheme] = useState(false);
+  const [themeId, setThemeId] = useState(() => {
+    try {
+      return localStorage.getItem(THEME_KEY) || "midnight";
+    } catch {
+      return "midnight";
+    }
+  });
+  const boardTheme =
+    BOARD_THEMES.find((theme) => theme.id === themeId) || BOARD_THEMES[0];
+  const themeVars = {
+    "--board-light": boardTheme.light,
+    "--board-dark": boardTheme.dark,
+    "--fog-light": boardTheme.fogLight,
+    "--fog-dark": boardTheme.fogDark,
+  };
+
+  const chooseTheme = (id) => {
+    setThemeId(id);
+    try {
+      localStorage.setItem(THEME_KEY, id);
+    } catch {
+      // storage blocked: the choice lasts for this visit only
+    }
+  };
 
   const [activeTab, setActiveTab] = useState("moves");
   const [chatMessages, setChatMessages] = useState([
@@ -201,9 +214,40 @@ export default function FogOfWar({ onBack }) {
   const [chatInput, setChatInput] = useState("");
   const [drawOffer, setDrawOffer] = useState(null);
   const [dialog, setDialog] = useState(null);
+  const [undoStack, setUndoStack] = useState([]);
+  const [panelOpen, setPanelOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   const movesRef = useRef(null);
   const chatRef = useRef(null);
+  const rootRef = useRef(null);
+
+  // Fit the match screen into the space left under the app's top bar.
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return undefined;
+
+    const fit = () => {
+      if (!root.clientWidth) return; // page is hidden
+      const top = root.getBoundingClientRect().top + window.scrollY;
+      const height = Math.max(420, window.innerHeight - top);
+      root.style.setProperty("--fw-h", `${height}px`);
+      root.style.setProperty("--fw-w", `${root.clientWidth}px`);
+    };
+
+    fit();
+    window.addEventListener("resize", fit);
+
+    const observer =
+      typeof ResizeObserver === "undefined" ? null : new ResizeObserver(fit);
+    observer?.observe(root);
+    observer?.observe(document.body);
+
+    return () => {
+      window.removeEventListener("resize", fit);
+      observer?.disconnect();
+    };
+  }, [gameStarted]);
 
   const PLAYERS = {
     w:
@@ -246,7 +290,7 @@ export default function FogOfWar({ onBack }) {
 
   // Clock
   useEffect(() => {
-    if (!gameStarted || winner || aiThinking) return undefined;
+    if (!gameStarted || winner || aiThinking || dialog === "leave") return undefined;
 
     const id = setInterval(() => {
       setElapsed((value) => value + 1);
@@ -257,7 +301,7 @@ export default function FogOfWar({ onBack }) {
     }, 1000);
 
     return () => clearInterval(id);
-  }, [turn, winner, gameStarted, aiThinking]);
+  }, [turn, winner, gameStarted, aiThinking, dialog]);
 
   useEffect(() => {
     if (gameStarted && !winner && time[turn] === 0) {
@@ -278,6 +322,20 @@ export default function FogOfWar({ onBack }) {
       chatRef.current.scrollTop = chatRef.current.scrollHeight;
     }
   }, [chatMessages]);
+
+  useEffect(() => {
+    if (!panelOpen && !settingsOpen) return undefined;
+
+    const onKey = (event) => {
+      if (event.key === "Escape") {
+        setPanelOpen(false);
+        setSettingsOpen(false);
+      }
+    };
+
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [panelOpen, settingsOpen]);
 
   const addSystemMessage = (text) => {
     setChatMessages((old) => [
@@ -316,6 +374,8 @@ export default function FogOfWar({ onBack }) {
     setDialog(null);
     setChatInput("");
     setActiveTab("moves");
+    setUndoStack([]);
+    setPanelOpen(false);
     setGameStarted(true);
 
     setChatMessages([
@@ -333,6 +393,11 @@ export default function FogOfWar({ onBack }) {
 
   const makeTurn = (from, to, promotionPiece = "q") => {
     const label = notate(board, from, to, promotionPiece);
+
+    setUndoStack((old) => [
+      ...old,
+      { board, turn, lastMove, enPassant, castling, history },
+    ]);
 
     const result = applyMove(
       board,
@@ -562,6 +627,7 @@ if (status.state === "checkmate" || status.state === "stalemate") {
   };
 
   const restart = () => {
+    setUndoStack([]);
     setBoard(createInitialBoard());
     setTurn("w");
     setSelected(null);
@@ -588,6 +654,24 @@ if (status.state === "checkmate" || status.state === "stalemate") {
     ]);
     setChatInput("");
     setActiveTab("moves");
+  };
+
+  const undoMove = () => {
+    if (!undoStack.length || winner || aiThinking || promotion) return;
+
+    const last = undoStack[undoStack.length - 1];
+
+    setBoard(last.board);
+    setTurn(last.turn);
+    setLastMove(last.lastMove);
+    setEnPassant(last.enPassant);
+    setCastling(last.castling);
+    setHistory(last.history);
+    setUndoStack((old) => old.slice(0, -1));
+    setSelected(null);
+    setPromotion(null);
+    setDrawOffer(null);
+    addSystemMessage(`${PLAYERS[last.turn]} took back a move.`);
   };
 
   const confirmResign = () => {
@@ -655,147 +739,42 @@ if (status.state === "checkmate" || status.state === "stalemate") {
 
   // SETUP SCREEN
   if (!gameStarted) {
-    const sides = [
-      { id: "w", label: "White", glyph: "♚", tile: "w" },
-      { id: "random", label: "Random", glyph: "?", tile: "r" },
-      { id: "b", label: "Black", glyph: "♚", tile: "b" },
-    ];
-
-    const sideText =
-      selectedSide === "random"
-        ? "random side"
-        : selectedSide === "w"
-          ? "White"
-          : "Black";
-
     return (
-      <main className={`fog-page ${altTheme ? "fog-theme-alt" : ""}`}>
-        <div className="fog-setup">
-          <section className="fog-setup-card">
-            <div className="fog-setup-head">
-              <div>
-                <span className="fog-eyebrow">QELVARIS CHESS · FOG OF WAR</span>
-                <h1>New game</h1>
-              </div>
-
-              <button
-                type="button"
-                className={`fog-tool fog-tool--icon ${altTheme ? "on" : ""}`}
-                onClick={() => setAltTheme((value) => !value)}
-                aria-label="Switch board theme"
-                title="Board theme"
-              >
-                <ThemeIcon />
-              </button>
-            </div>
-
-            <p className="fog-setup-sub">
-              Only the squares your pieces can see are revealed. Find what you cannot see.
-            </p>
-
-            <div className="fog-tabs" role="tablist">
-              {[
-                { id: "ai", label: "vs AI" },
-                { id: "local", label: "Friend" },
-              ].map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  role="tab"
-                  className="fog-tab"
-                  aria-selected={gameMode === tab.id}
-                  onClick={() => setGameMode(tab.id)}
-                >
-                  {tab.label}
-                </button>
-              ))}
-            </div>
-
-            <div className="fog-field">
-              <p className="fog-lbl">Play as</p>
-              <div className="fog-picks">
-                {sides.map((side) => (
-                  <button
-                    key={side.id}
-                    type="button"
-                    className="fog-pick"
-                    aria-pressed={selectedSide === side.id}
-                    onClick={() => setSelectedSide(side.id)}
-                  >
-                    <span className={`fog-tile fog-tile--${side.tile}`}>
-                      {side.glyph}
-                    </span>
-                    {side.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="fog-field">
-              <p className="fog-lbl">Time</p>
-              <div className="fog-chips">
-                {TIME_OPTIONS.map((option) => (
-                  <button
-                    key={option.id}
-                    type="button"
-                    className="fog-chip"
-                    aria-pressed={timeId === option.id}
-                    onClick={() => setTimeId(option.id)}
-                  >
-                    {option.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {gameMode === "ai" ? (
-              <section className="fog-panel-box">
-                <div className="fog-row">
-                  <span className="fog-lbl">AI level</span>
-                  <strong>{AI_LEVELS[aiLevel - 1]}</strong>
-                </div>
-
-                <input
-                  type="range"
-                  className="fog-range"
-                  min="1"
-                  max="5"
-                  value={aiLevel}
-                  onChange={(event) => setAiLevel(Number(event.target.value))}
-                  aria-label="AI level"
-                />
-
-                <p className="fog-hint-text">
-                  Level 1 plays random moves. Level 5 grabs material and avoids hanging pieces.
-                </p>
-              </section>
-            ) : (
-              <section className="fog-panel-box">
-                <p className="fog-hint-text">
-                  Both players use this screen and take turns. Player 1 is White, Player 2 is Black.
-                </p>
-              </section>
-            )}
-
-            <button
-              type="button"
-              onClick={() => startGame()}
-              className="fog-primary-button fog-start"
-            >
-              Start game →
-            </button>
-
-            <p className="fog-status-text">
-              Ready: {gameMode === "ai" ? `you play ${sideText} vs VectorCheck (level ${aiLevel})` : "pass & play on this device"} ·{" "}
-              {timeControl.base ? timeControl.label : "no limit"}
-            </p>
-
-            <button type="button" className="fog-link-button" onClick={onBack}>
-              ← Back to game modes
-            </button>
-          </section>
-        </div>
-      </main>
+      <ModeSetup
+        title="Fog of War"
+        icon={<FogIcon name="eye" />}
+        background={background}
+        accent="#6fe3d8"
+        base="#0b1726"
+        objective="Discover and outplay your opponent!"
+        rules={[
+          "Only the squares your pieces can see are revealed.",
+          "Pieces outside visibility are hidden.",
+          "Pawns see ahead, and diagonally only when they can capture.",
+          "Checkmate wins the game.",
+        ]}
+        modes={[
+          { id: "ai", label: "vs AI" },
+          { id: "local", label: "Friend" },
+        ]}
+        mode={gameMode}
+        onModeChange={setGameMode}
+        aiName="VectorCheck"
+        side={selectedSide}
+        onSideChange={setSelectedSide}
+        times={TIME_OPTIONS}
+        timeId={timeId}
+        onTimeChange={setTimeId}
+        level={aiLevel}
+        levelNames={AI_LEVELS}
+        levelHint="Level 1 plays random moves. Level 5 grabs material and avoids hanging pieces."
+        onLevelChange={setAiLevel}
+        themes={BOARD_THEMES}
+        themeId={boardTheme.id}
+        onThemeChange={chooseTheme}
+        onStart={() => startGame()}
+        onBack={onBack}
+      />
     );
   }
 
@@ -877,257 +856,476 @@ if (status.state === "checkmate" || status.state === "stalemate") {
     setSelectedSide("w");
   };
 
-  const topColor = flipped ? "w" : "b";
   const bottomColor = flipped ? "b" : "w";
+  const colorName = (color) => (color === "w" ? "White" : "Black");
 
-  const renderBar = (color) => {
-    const active = turn === color && !gameOver;
-    const thinking = aiThinking && turn === color;
+  const leaveMatch = () => {
+    newGame();
+    if (onBack) onBack();
+  };
+
+  const requestExit = () => {
+    setSettingsOpen(false);
+    if (gameOver) leaveMatch();
+    else setDialog("leave");
+  };
+
+  const canUndo =
+    undoStack.length > 0 && !gameOver && !aiThinking && !promotion;
+
+  const openPanel = (tab) => {
+    setActiveTab(tab);
+    setPanelOpen(true);
+    setSettingsOpen(false);
+  };
+
+  const renderPlayerCard = (color) => {
+    const onMove = turn === color && !gameOver;
+    const isAi = gameMode === "ai" && color !== humanColor;
+
+    const name = isAi
+      ? PLAYERS[color]
+      : `${PLAYERS[color]} (${colorName(color)})`;
+
+    const role = isAi
+      ? `AI Level ${aiLevel}${aiThinking ? " · thinking…" : ""}`
+      : gameMode === "ai"
+        ? "Player"
+        : "Pass & Play";
 
     return (
-      <div className={`fog-player-bar ${active ? "on-turn" : ""}`}>
-        <span className={`p-avatar ${color === "b" ? "ai" : ""}`}>
-          {color === "w" ? "♔" : "♚"}
-        </span>
+      <div className={`qa-player ${onMove ? "on-move" : ""}`}>
+        <img
+          className="qa-avatar"
+          src={color === "w" ? pawnWhite : pawnBlack}
+          alt=""
+          draggable="false"
+        />
 
-        <div className="fog-player-meta">
-          <strong>{PLAYERS[color]}</strong>
-          <small>
-            {color === "w" ? "White" : "Black"}
-            {thinking ? " · thinking..." : ""}
-          </small>
+        <div className="qa-player-meta">
+          <strong>{name}</strong>
+          <span>
+            <i className="qa-dot" />
+            {role}
+          </span>
         </div>
 
-        <span
-          className={`fog-clock ${active ? "on" : ""} ${time[color] <= 30 ? "low" : ""}`}
-        >
-          {fmt(time[color])}
+        {onMove && (
+          <span className="qa-crown">
+            <FogIcon name="crown" />
+          </span>
+        )}
+
+        <span className={`qa-clock ${time[color] <= 30 ? "low" : ""}`}>
+          {fmtClock(time[color])}
         </span>
       </div>
     );
   };
 
-  return (
-    <main className={`fog-page ${altTheme ? "fog-theme-alt" : ""}`}>
-      <div className="fog-arena-topbar">
-        <button className="fog-back-button" onClick={onBack}>
-          <BackIcon />
-          <span>Back to modes</span>
-        </button>
+  const renderBottomBar = (color) => {
+    const onMove = turn === color && !gameOver;
 
-        <div className="fog-mode-heading">
-          <span className="fog-mode-indicator" />
-          <div>
-            <strong>Fog of War</strong>
-            <small>Limited vision chess</small>
-          </div>
+    return (
+      <div className={`qa-bottom-bar ${onMove ? "on-move" : ""}`}>
+        <span className="qa-bottom-crest">
+          <FogIcon name="crown" />
+        </span>
+
+        <div className="qa-player-meta">
+          <strong>{PLAYERS[color]}</strong>
+          <span>
+            {colorName(color)}
+            {aiThinking && turn === color ? " · thinking…" : ""}
+          </span>
         </div>
 
-        <div className="fog-live-label">
-          <span />
-          {gameMode === "ai" ? "VS VECTORCHECK" : "LOCAL MATCH"}
-        </div>
+        <span className={`qa-bottom-clock ${time[color] <= 30 ? "low" : ""}`}>
+          <FogIcon name="timer" />
+          {fmtClock(time[color])}
+        </span>
       </div>
+    );
+  };
 
-      <section className="fog-layout">
-        <div className="fog-center-panel">
-          {renderBar(topColor)}
+  const infoRows = [
+    {
+      key: "moves",
+      icon: <FogIcon name="move" />,
+      label: "Move Count",
+      value: String(history.length),
+      onClick: () => openPanel("moves"),
+    },
+    {
+      key: "cycle",
+      icon: <FogIcon name="cycle" />,
+      label: "Cycle",
+      value: String(Math.floor(history.length / 2) + 1),
+    },
+    {
+      key: "ai",
+      icon: <FogIcon name="bars" />,
+      label: "AI Level",
+      value: gameMode === "ai" ? `${aiLevel} • ${AI_LEVELS[aiLevel - 1]}` : "—",
+    },
+    {
+      key: "time",
+      icon: <FogIcon name="timer" />,
+      label: "Time Control",
+      value: timeControl.base ? timeControl.label : "No limit",
+    },
+  ];
 
-          <div className="fog-board-wrapper">
-            <Board
-              fen={fen}
-              flipped={flipped}
-              selected={selected}
-              targets={targets}
-              lastMove={lastMove}
-              onSquareClick={handleSquareClick}
-              fog
-              glow
-              visibleSquares={[...visible]}
-            />
+  return (
+    <main
+      ref={rootRef}
+      className="fog-page qa-page"
+      style={themeVars}
+    >
+      <div className="qa-game">
+      <header className="qa-header">
+        <nav className="qa-crumbs" aria-label="Breadcrumb">
+          <FogIcon name="gamepad" />
+          <button type="button" onClick={requestExit}>
+            PLAY
+          </button>
+          <span className="qa-slash">/</span>
+          <strong>FOG OF WAR</strong>
+        </nav>
 
-            {promotion && (
-              <div className="promo-overlay">
-                <div className="promo-box">
-                  <span>Choose promotion piece</span>
-                  <div className="promo-row">
-                    {["q", "r", "b", "n"].map((piece) => (
-                      <button
-                        key={piece}
-                        onClick={() =>
-                          makeTurn(promotion.from, promotion.to, piece)
-                        }
-                      >
-                        {PROMO_GLYPH[turn][piece]}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {drawOffer && !gameOver && (
-              <div className="fog-dialog-overlay">
-                <div className="fog-dialog-card">
-                  <div className="fog-dialog-symbol">🤝</div>
-                  <span className="fog-result-eyebrow">DRAW OFFER</span>
-                  <h3>{PLAYERS[drawOffer.by]} offers a draw</h3>
-                  <p>Do you want to end this match as a draw?</p>
-
-                  <div className="fog-dialog-actions">
-                    <button
-                      className="fog-primary-button"
-                      onClick={() => respondToDraw(true)}
-                    >
-                      Accept Draw
-                    </button>
-                    <button
-                      className="fog-secondary-button"
-                      onClick={() => respondToDraw(false)}
-                    >
-                      Decline
-                    </button>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {dialog === "resign" && !gameOver && (
-              <div className="fog-dialog-overlay">
-                <div className="fog-dialog-card">
-                  <div className="fog-dialog-symbol">⚑</div>
-                  <span className="fog-result-eyebrow">RESIGN GAME</span>
-                  <h3>Are you sure?</h3>
-                  <p>
-                    {PLAYERS[turn]} will resign and the opponent will win.
-                  </p>
-
-                  <div className="fog-dialog-actions">
-                    <button
-                      className="fog-danger-button"
-                      onClick={confirmResign}
-                    >
-                      Confirm Resign
-                    </button>
-                    <button
-                      className="fog-secondary-button"
-                      onClick={() => setDialog(null)}
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {renderBar(bottomColor)}
-
+        <div className="qa-mode-pill">
+          <FogIcon name="eye" />
+          Fog of War
         </div>
 
-        <aside className="fog-side-panel">
-          <div className="fog-card status-card">
-            <div className="fog-section-heading">
-              <span>GAME STATUS</span>
-              <span className="fog-status-live">
-                {gameOver ? "FINISHED" : "IN PLAY"}
-              </span>
+        <div className="qa-settings-wrap">
+          <button
+            type="button"
+            className="qa-icon-btn"
+            onClick={() => setSettingsOpen((value) => !value)}
+            aria-label="Game settings"
+            aria-expanded={settingsOpen}
+          >
+            <FogIcon name="gear" />
+          </button>
+
+          {settingsOpen && (
+            <div className="qa-popover" role="menu">
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => setAutoFlip((value) => !value)}
+              >
+                Auto flip board
+                <span className={`state ${autoFlip ? "on" : ""}`}>
+                  {autoFlip ? "On" : "Off"}
+                </span>
+              </button>
+
+              <p className="qa-popover-title">Board theme</p>
+              <ThemePicker value={boardTheme.id} onChange={chooseTheme} />
+
+
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setSettingsOpen(false);
+                  if (gameOver) restart();
+                  else setDialog("restart");
+                }}
+              >
+                Restart game
+              </button>
+            </div>
+          )}
+        </div>
+
+        <button type="button" className="qa-exit" onClick={requestExit}>
+          <FogIcon name="exit" />
+          Exit
+        </button>
+      </header>
+
+      <section className="qa-layout">
+        <aside className="qa-left">
+          {renderPlayerCard(leftColor)}
+          {renderPlayerCard(rightColor)}
+
+          <section className="qa-panel qa-visibility">
+            <h3>Visibility Status</h3>
+
+            <div className="qa-vis-body">
+              <FogIcon name="eye" />
+              <div>
+                <strong>Hidden Pieces</strong>
+                <span>( Fog Active)</span>
+              </div>
             </div>
 
-            <div className="status-line">
-              <span className={`turn-dot ${turn}`} />
-              <span>
-                {gameOver
-                  ? "Game completed"
-                  : aiThinking
-                    ? "VectorCheck is thinking..."
-                    : `${PLAYERS[turn]}'s turn`}
-              </span>
-            </div>
-
-            <div className="status-sub">
-              {visible.size} of 64 squares visible · {history.length} moves played
-            </div>
-
-            <div className="fog-visibility-meter">
+            <div className="qa-meter">
               <div style={{ width: `${(visible.size / 64) * 100}%` }} />
             </div>
+            <p className="qa-vis-note">{visible.size} of 64 squares visible</p>
+          </section>
 
-            <p className="fog-hint">
-              ◈ Only squares visible to your pieces are revealed. Find what you cannot see.
-            </p>
-          </div>
+          <div className="qa-actions">
+            <button
+              type="button"
+              className="qa-action"
+              onClick={() => setDialog("resign")}
+              disabled={gameOver || aiThinking}
+            >
+              <FogIcon name="flag" />
+              Resign
+            </button>
 
-          <div className="fog-card fog-actions-card">
-            <div className="fog-section-heading">
-              <span>GAME ACTIONS</span>
-              {gameOver && resultHidden && (
-                <button type="button" className="fog-mini-link" onClick={() => setResultHidden(false)}>
-                  Show result
-                </button>
+            <button
+              type="button"
+              className="qa-action"
+              onClick={offerDraw}
+              disabled={gameOver || Boolean(drawOffer) || aiThinking}
+            >
+              <FogIcon name="handshake" />
+              {drawOffer ? "Draw offered" : "Offer Draw"}
+            </button>
+
+            <button
+              type="button"
+              className="qa-action"
+              onClick={undoMove}
+              disabled={!canUndo}
+            >
+              <FogIcon name="undo" />
+              Undo Move
+            </button>
+
+            <button
+              type="button"
+              className="qa-action"
+              onClick={() => openPanel("chat")}
+            >
+              <FogIcon name="chat" />
+              Chat
+              {chatMessages.length > 1 && (
+                <span className="qa-badge">{chatMessages.length - 1}</span>
               )}
-            </div>
+            </button>
 
-            <div className="fog-actions-main">
+            {gameOver && resultHidden && (
               <button
-                className="fog-tool fog-tool--danger"
-                onClick={() => setDialog("resign")}
-                disabled={gameOver || aiThinking}
+                type="button"
+                className="qa-action qa-action--result"
+                onClick={() => setResultHidden(false)}
               >
-                <FlagIcon />
-                <span>Resign</span>
+                Show result
               </button>
-
-              <button
-                className="fog-tool"
-                onClick={offerDraw}
-                disabled={gameOver || Boolean(drawOffer) || aiThinking}
-              >
-                <DrawIcon />
-                <span>{drawOffer ? "Draw offered" : "Offer draw"}</span>
-              </button>
-            </div>
-
-            <div className="fog-actions-sub">
-              <button
-                className="fog-tool"
-                onClick={() => (gameOver ? restart() : setDialog("restart"))}
-                title="Restart game"
-              >
-                <RestartIcon />
-                <span>Restart</span>
-              </button>
-
-              <button
-                className={`fog-tool ${autoFlip ? "on" : ""}`}
-                onClick={() => setAutoFlip((value) => !value)}
-                title="Auto flip board"
-                aria-pressed={autoFlip}
-              >
-                <FlipIcon />
-                <span>Auto flip</span>
-              </button>
-
-              <button
-                className={`fog-tool ${altTheme ? "on" : ""}`}
-                onClick={() => setAltTheme((value) => !value)}
-                title="Change board theme"
-                aria-pressed={altTheme}
-              >
-                <ThemeIcon />
-                <span>Theme</span>
-              </button>
-            </div>
-
-            {drawOffer && !gameOver && (
-            <div className="fog-pending-draw">
-              Draw offer pending
-              <button onClick={() => respondToDraw(false)}>Cancel offer</button>
-            </div>
             )}
           </div>
 
-          <div className="fog-card move-list-card">
+          {drawOffer && !gameOver && (
+            <div className="qa-pending">
+              Draw offer pending
+              <button type="button" onClick={() => respondToDraw(false)}>
+                Cancel offer
+              </button>
+            </div>
+          )}
+        </aside>
+
+        <div className="qa-center">
+              <div className="fog-board-wrapper qa-board">
+                <Board
+                  fen={fen}
+                  flipped={flipped}
+                  selected={selected}
+                  targets={targets}
+                  lastMove={lastMove}
+                  onSquareClick={handleSquareClick}
+                  fog
+                  glow
+                  visibleSquares={[...visible]}
+                />
+
+                {promotion && (
+                  <div className="promo-overlay">
+                    <div className="promo-box">
+                      <span>Choose promotion piece</span>
+                      <div className="promo-row">
+                        {["q", "r", "b", "n"].map((piece) => (
+                          <button
+                            key={piece}
+                            onClick={() =>
+                              makeTurn(promotion.from, promotion.to, piece)
+                            }
+                          >
+                            {PROMO_GLYPH[turn][piece]}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {drawOffer && !gameOver && (
+                  <div className="fog-dialog-overlay">
+                    <div className="fog-dialog-card">
+                      <div className="fog-dialog-symbol">🤝</div>
+                      <span className="fog-result-eyebrow">DRAW OFFER</span>
+                      <h3>{PLAYERS[drawOffer.by]} offers a draw</h3>
+                      <p>Do you want to end this match as a draw?</p>
+
+                      <div className="fog-dialog-actions">
+                        <button
+                          className="fog-primary-button"
+                          onClick={() => respondToDraw(true)}
+                        >
+                          Accept Draw
+                        </button>
+                        <button
+                          className="fog-secondary-button"
+                          onClick={() => respondToDraw(false)}
+                        >
+                          Decline
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {dialog === "resign" && !gameOver && (
+                  <div className="fog-dialog-overlay">
+                    <div className="fog-dialog-card">
+                      <div className="fog-dialog-symbol">⚑</div>
+                      <span className="fog-result-eyebrow">RESIGN GAME</span>
+                      <h3>Are you sure?</h3>
+                      <p>
+                        {PLAYERS[turn]} will resign and the opponent will win.
+                      </p>
+
+                      <div className="fog-dialog-actions">
+                        <button
+                          className="fog-danger-button"
+                          onClick={confirmResign}
+                        >
+                          Confirm Resign
+                        </button>
+                        <button
+                          className="fog-secondary-button"
+                          onClick={() => setDialog(null)}
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+          {renderBottomBar(bottomColor)}
+        </div>
+
+        <aside className="qa-right">
+          <section className="qa-panel qa-objective">
+            <h3>GAME OBJECTIVE</h3>
+            <div className="qa-objective-body">
+              <FogIcon name="eye" />
+              <p>Discover and outplay your opponent!</p>
+            </div>
+          </section>
+
+          <section className="qa-panel qa-info">
+            <h3>GAME INFO</h3>
+            {infoRows.map((row) =>
+              row.onClick ? (
+                <button
+                  key={row.key}
+                  type="button"
+                  className="qa-info-row"
+                  onClick={row.onClick}
+                  title="Open move history"
+                >
+                  {row.icon}
+                  <span>
+                    <small>{row.label}</small>
+                    <b>{row.value}</b>
+                  </span>
+                </button>
+              ) : (
+                <div key={row.key} className="qa-info-row">
+                  {row.icon}
+                  <div>
+                    <small>{row.label}</small>
+                    <b>{row.value}</b>
+                  </div>
+                </div>
+              )
+            )}
+          </section>
+
+          <section className="qa-panel qa-mode-card">
+            <h3>GAME MODE</h3>
+            <b>
+              <FogIcon name="mask" />
+              {gameMode === "ai" ? "Play vs AI" : "Pass & Play"}
+            </b>
+          </section>
+
+          <section className="qa-panel">
+            <h3>FOG RULES</h3>
+            <div className="qa-rules-body">
+              <FogIcon name="info" />
+              <p>Pieces outside visibility are hidden.</p>
+            </div>
+          </section>
+        </aside>
+      </section>
+      </div>
+
+      {dialog === "leave" && !gameOver && (
+        <div className="fog-dialog-overlay fog-dialog-overlay--page">
+          <div className="fog-dialog-card">
+            <div className="fog-dialog-symbol">⎋</div>
+            <span className="fog-result-eyebrow">LEAVE MATCH</span>
+            <h3>Leave this game?</h3>
+            <p>Your current match will be lost.</p>
+
+            <div className="fog-dialog-actions">
+              <button className="fog-danger-button" onClick={leaveMatch}>
+                Leave
+              </button>
+
+              <button
+                className="fog-secondary-button"
+                onClick={() => setDialog(null)}
+              >
+                Keep playing
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {panelOpen && (
+        <>
+          <div className="qa-scrim" onClick={() => setPanelOpen(false)} />
+
+          <aside
+            className="qa-drawer"
+            role="dialog"
+            aria-label="Moves and chat"
+          >
+            <div className="qa-drawer-head">
+              <span>{activeTab === "moves" ? "Move history" : "Match chat"}</span>
+              <button
+                type="button"
+                onClick={() => setPanelOpen(false)}
+                aria-label="Close panel"
+              >
+                ✕
+              </button>
+            </div>
+
             <div className="fog-panel-tabs">
               <button
                 className={activeTab === "moves" ? "active" : ""}
@@ -1154,82 +1352,84 @@ if (status.state === "checkmate" || status.state === "stalemate") {
               </button>
             </div>
 
-            {activeTab === "moves" ? (
-              <>
-                <div className="fog-move-summary">
-                  <span>MOVE HISTORY</span>
-                  <span>{history.length} total</span>
-                </div>
+            <div className="qa-drawer-body">
+              {activeTab === "moves" ? (
+                <>
+                  <div className="fog-move-summary">
+                    <span>MOVE HISTORY</span>
+                    <span>{history.length} total</span>
+                  </div>
 
-                <div className="moves-box" ref={movesRef}>
-                  {rows.length === 0 && (
-                    <div className="moves-empty">
-                      <span>♟</span>
-                      <strong>No moves yet</strong>
-                      <small>Your moves will appear here.</small>
-                    </div>
-                  )}
+                  <div className="moves-box" ref={movesRef}>
+                    {rows.length === 0 && (
+                      <div className="moves-empty">
+                        <span>♟</span>
+                        <strong>No moves yet</strong>
+                        <small>Your moves will appear here.</small>
+                      </div>
+                    )}
 
-                  {rows.map((row) => (
-                    <div key={row.n} className="move-row">
-                      <span className="move-no">{row.n}.</span>
-                      <span className="move-w">{row.w}</span>
-                      <span className="move-b">{row.b || "—"}</span>
-                    </div>
-                  ))}
-                </div>
-              </>
-            ) : (
-              <>
-                <div className="fog-move-summary">
-                  <span>MATCH CHAT</span>
-                  <span>LOCAL</span>
-                </div>
+                    {rows.map((row) => (
+                      <div key={row.n} className="move-row">
+                        <span className="move-no">{row.n}.</span>
+                        <span className="move-w">{row.w}</span>
+                        <span className="move-b">{row.b || "—"}</span>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="fog-move-summary">
+                    <span>MATCH CHAT</span>
+                    <span>LOCAL</span>
+                  </div>
 
-                <div className="fog-chat-messages" ref={chatRef}>
-                  {chatMessages.map((message) => (
-                    <div
-                      key={message.id}
-                      className={`fog-chat-message ${
-                        message.system ? "system" : ""
-                      }`}
+                  <div className="fog-chat-messages" ref={chatRef}>
+                    {chatMessages.map((message) => (
+                      <div
+                        key={message.id}
+                        className={`fog-chat-message ${
+                          message.system ? "system" : ""
+                        }`}
+                      >
+                        {!message.system && (
+                          <strong className={message.color}>
+                            {message.player}
+                          </strong>
+                        )}
+                        <p>{message.text}</p>
+                      </div>
+                    ))}
+                  </div>
+
+                  <form className="fog-chat-form" onSubmit={sendMessage}>
+                    <input
+                      value={chatInput}
+                      onChange={(event) => setChatInput(event.target.value)}
+                      placeholder={
+                        gameOver ? "Game has ended" : "Write a message..."
+                      }
+                      maxLength={180}
+                      disabled={gameOver}
+                    />
+                    <button
+                      type="submit"
+                      disabled={gameOver || !chatInput.trim()}
+                      aria-label="Send message"
                     >
-                      {!message.system && (
-                        <strong className={message.color}>
-                          {message.player}
-                        </strong>
-                      )}
-                      <p>{message.text}</p>
-                    </div>
-                  ))}
-                </div>
-
-                <form className="fog-chat-form" onSubmit={sendMessage}>
-                  <input
-                    value={chatInput}
-                    onChange={(event) => setChatInput(event.target.value)}
-                    placeholder={
-                      gameOver ? "Game has ended" : "Write a message..."
-                    }
-                    maxLength={180}
-                    disabled={gameOver}
-                  />
-                  <button
-                    type="submit"
-                    disabled={gameOver || !chatInput.trim()}
-                    aria-label="Send message"
-                  >
-                    <Icon>
-                      <path d="m22 2-7 20-4-9-9-4Z" />
-                      <path d="M22 2 11 13" />
-                    </Icon>
-                  </button>
-                </form>
-              </>
-            )}
-          </div>
-        </aside>
-      </section>
+                      <Icon>
+                        <path d="m22 2-7 20-4-9-9-4Z" />
+                        <path d="M22 2 11 13" />
+                      </Icon>
+                    </button>
+                  </form>
+                </>
+              )}
+            </div>
+          </aside>
+        </>
+      )}
 
       {gameOver && !resultHidden && (
         <div className="fog-dialog-overlay fog-dialog-overlay--page">

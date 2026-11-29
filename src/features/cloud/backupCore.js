@@ -6,7 +6,7 @@
 export const BACKUP_VERSION = 2;
 export const STORE_KEYS = { games: "id", reviews: "gameId", training: "id", settings: "key" };
 // Small localStorage items that belong to the user and must travel with the backup.
-export const LOCAL_KEYS = ["qelvaris-game-favourites"];
+export const LOCAL_KEYS = ["qelvaris-game-favourites", "qelvaris-puzzles-v1"];
 
 export function isValidBackup(b) {
   if (!b || b.app !== "qelvaris" || typeof b.data !== "object" || b.data === null) return false;

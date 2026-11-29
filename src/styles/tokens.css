@@ -1,0 +1,76 @@
+/* =====================================================================
+   QELVARIS TOKENS  —  rang, spacing, font ki EK hi jagah.
+   Theme badalna ho to sirf yahin ya styles/themes.css mein badlo; page ki
+   CSS mein hex likhne ki zaroorat nahi, `var(--q-...)` use karo.
+
+   1) PALETTE  (--q-*)  : asli rang. Sirf yahin hex likho.
+   2) SEMANTIC (--bg, --accent ...) : app ke purane naam, palette se bane.
+   Default theme = "navy" (Today / glass look). Baaki: styles/themes.css
+   ===================================================================== */
+:root {
+  /* ---------- 1. PALETTE ---------- */
+  --q-amber: #f7b538;        --q-amber-rgb: 247, 181, 56;
+  --q-amber-hi: #f7c45f;
+  --q-amber-hi2: #ffd98a;
+  --q-amber-lo: #d99a32;     --q-amber-lo-rgb: 217, 154, 50;
+  --q-amber-lo2: #e6aa44;
+  --q-on-amber: #1c1303;     /* amber button/chip ke upar ka text */
+
+  --q-teal: #4fd1c5;         --q-teal-rgb: 79, 209, 197;
+  --q-cyan: #38e8f5;
+
+  --q-text: #eef1f6;
+  --q-muted: #8c97ab;
+  --q-faint: #6d788c;
+
+  --q-bg: #070c14;           --q-bg-rgb: 7, 12, 20;
+  --q-frame: #0a111b;        --q-frame-rgb: 10, 17, 27;
+  --q-surface: #0f1826;
+  --q-surface-2: #142033;    --q-surface-2-rgb: 20, 32, 51;
+  --q-surface-3: #1b2a40;
+  --q-border: #22324a;
+  --q-border-strong: #2f4260;
+  --q-edge-rgb: 130, 170, 190;   /* glass kinare (rgba ke saath) */
+
+  --q-good: #61d69a;         --q-good-rgb: 97, 214, 154;
+  --q-bad: #ff7d7d;          --q-bad-rgb: 255, 125, 125;
+
+  /* ---------- 2. SEMANTIC (purane naam, ab palette se) ---------- */
+  --bg: var(--q-bg);
+  --frame: var(--q-frame);
+  --surface: var(--q-surface);
+  --surface-2: var(--q-surface-2);
+  --surface-3: var(--q-surface-3);
+  --border: var(--q-border);
+  --border-strong: var(--q-border-strong);
+  --text: var(--q-text);
+  --muted: var(--q-muted);
+  --faint: var(--q-faint);
+  --accent: var(--q-amber);
+  --accent-ink: var(--q-on-amber);
+  --accent-soft: rgba(var(--q-amber-rgb), .14);
+  --good: var(--q-good);
+  --bad: var(--q-bad);
+  --warn: #d9ad62;
+  --info: #91a9a0;
+  --brilliant: #83b9b2;
+
+  --board-light: #e5ead9;
+  --board-dark: #789b86;
+  --board-highlight: rgba(232, 194, 122, .48);
+
+  --gl-cyan: var(--q-teal);
+  --gl-edge: rgba(var(--q-edge-rgb), .22);
+  --gl-edge-soft: rgba(var(--q-edge-rgb), .13);
+  --gl-glass: linear-gradient(145deg, rgba(var(--q-surface-2-rgb), .82), rgba(11, 17, 28, .9));
+
+  /* ---------- 3. SHAPE / LAYOUT / TYPE ---------- */
+  --radius: 14px;
+  --radius-sm: 10px;
+  --radius-lg: 16px;
+  --page-max: 1480px;
+  --page-pad: 32px;
+  --gap: 20px;
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}

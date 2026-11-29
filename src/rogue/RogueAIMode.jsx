@@ -3,6 +3,8 @@ import RogueSetup from "./RogueSetup";
 import RogueGameScreen from "./RogueGameScreen";
 import RogueResult from "./RogueResult";
 import "./rogue.css";
+import "./RogueSite.css";
+import "./RogueGame.css";
 
 /* One component for the whole mode: setup -> game -> result.
    Props (all optional):
@@ -20,7 +22,7 @@ const toggleTheme = () => {
   r.dataset.theme = dark ? "light" : "dark";
 };
 
-export default function RogueAIMode({ onHome, onGameEnd, renderPiece, playerName = "You", showThemeToggle = false }) {
+export default function RogueAIMode({ onBack, onHome, onGameEnd, renderPiece, playerName = "You", showThemeToggle = false }) {
   const [view, setView] = useState("setup");
   const [cfg, setCfg] = useState(null);
   const [result, setResult] = useState(null);
@@ -33,8 +35,8 @@ export default function RogueAIMode({ onHome, onGameEnd, renderPiece, playerName
   const ended = (r) => { setResult(r); onGameEnd && onGameEnd(r); timer.current = setTimeout(() => setView("result"), 1100); }; // let the player see the final board
 
   return (
-    <div className="rogue-root">
-      {view === "setup" && <RogueSetup initial={cfg || {}} onStart={start} onTheme={theme} />}
+    <div className={"rogue-root rogue-site" + (view === "play" ? " rogue-play" : "")}>
+      {view === "setup" && <RogueSetup initial={cfg || {}} onStart={start} onTheme={theme} onBack={onBack} />}
       {view === "play" && cfg && (
         <RogueGameScreen key={round} config={cfg} playerName={playerName} renderPiece={renderPiece}
           onGameEnd={ended} onExit={() => { clearTimeout(timer.current); setView("setup"); }} />
@@ -47,7 +49,7 @@ export default function RogueAIMode({ onHome, onGameEnd, renderPiece, playerName
             start(next);
           }}
           onNew={() => { emit("newgame", { mode: "rogue" }); setView("setup"); }}
-          onHome={() => { emit("home", { mode: "rogue" }); onHome && onHome(); }} />
+          onHome={() => { emit("home", { mode: "rogue" }); (onBack || onHome) && (onBack || onHome)(); }} />
       )}
     </div>
   );

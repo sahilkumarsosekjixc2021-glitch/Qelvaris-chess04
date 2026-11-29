@@ -2,7 +2,6 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 import { Chess } from "chess.js";
 import Board from "./Board";
 import glassPawn from "./assets/glass-pawn.webp";
-import { requestCoachLesson, TRAIN_MAP } from "./features/blindspot/blindspot"; // QV-BLINDSPOT
 import { useT, getLang } from "./i18n/i18n"; // QV-I18N
 import { rv } from "./i18n/pages/review"; // QV-I18N
 import { lit } from "./i18n/pages/today"; // QV-I18N
@@ -10,12 +9,13 @@ import { bt } from "./features/blindspot/strings";
 import PageLoader, { usePageLoaderDelay } from "./PageLoader";
 import { dbAll, dbGet, dbPut, getSetting, setSetting } from "./storage";
 import { CATEGORIES, CATEGORY_ORDER, parseGame, summarize, winChance } from "./chessUtils";
+import { PHASES, phaseAccuracy } from "./phases";
 import { analyseGame as buildRecord } from "./leaks";
 import { betterLabel, explainMoment, moveLabel, pickTurningPoints } from "./story";
 import { useExplore } from "./useExplore";
 import { setStepDone } from "./todayData"; // QV-STREAK
 import ExplorePanel from "./ExplorePanel";
-import "./Review.css";
+import "./Review.css"; // ek hi CSS file (pehle Review + compact + Layout alag the)
 
 
 /* Review khulne par loader kam se kam itni der (ms) dikhega.
@@ -24,6 +24,16 @@ const MIN_LOADER_MS = 0; // QV-PERF (pehle 1200)
 
 function goTo(page) {
   window.dispatchEvent(new CustomEvent("qelvaris-navigate", { detail: page }));
+}
+
+// Open Leak Lab with this leak preselected (Leak Lab reads "labLeak" once when it loads)
+async function trainLeak(leak) {
+  try {
+    await setSetting("labLeak", leak);
+  } catch (error) {
+    console.error("Could not save leak choice:", error);
+  }
+  goTo("Leak Lab");
 }
 
 async function loadGameData(game) {
@@ -35,7 +45,7 @@ async function loadGameData(game) {
   }
 
   const moves = review.moves;
-  return { game, parsed, moves, record: buildRecord(game, parsed, moves), summary: summarize(moves) };
+  return { game, parsed, moves, record: buildRecord(game, parsed, moves), summary: summarize(moves), phases: { w: phaseAccuracy(parsed.fens, moves, "w"), b: phaseAccuracy(parsed.fens, moves, "b") } };
 }
 
 function guessFeedback(tp, guess) {
@@ -65,6 +75,135 @@ function CatBadge({ cat }) {
     <i className="st-badge" style={{ "--cat": color }} aria-hidden="true">
       {CAT_GLYPH[cat] || "•"}
     </i>
+  );
+}
+
+/* ---------- Motion helpers ---------- */
+
+/* 0 se asli value tak smooth count-up (reduced-motion me seedha value). String return karta hai */
+function useCountUp(target, { duration = 900, delay = 0, decimals = 0 } = {}) {
+  const reduced =
+    typeof window !== "undefined" && !!window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const [val, setVal] = useState(reduced ? target : 0);
+  const from = useRef(reduced ? target : 0);
+
+  useEffect(() => {
+    if (!Number.isFinite(target)) return undefined;
+    if (reduced) {
+      from.current = target;
+      setVal(target);
+      return undefined;
+    }
+    let raf = 0;
+    let t0 = null;
+    const start = from.current;
+    const timer = setTimeout(
+      () => {
+        const tick = (t) => {
+          if (t0 === null) t0 = t;
+          const p = Math.min(1, (t - t0) / duration);
+          const v = start + (target - start) * (1 - Math.pow(1 - p, 3));
+          from.current = v;
+          setVal(v);
+          if (p < 1) raf = requestAnimationFrame(tick);
+        };
+        raf = requestAnimationFrame(tick);
+      },
+      start === 0 ? delay : 0
+    );
+    return () => {
+      clearTimeout(timer);
+      cancelAnimationFrame(raf);
+    };
+  }, [target, duration, delay, reduced]);
+
+  return Number(val).toFixed(decimals);
+}
+
+/* "78%" / "86.4" / "3" jaisa text count-up hota hai; "—" jaisa text seedha dikhta hai */
+function CountText({ text, delay = 450 }) {
+  const str = String(text ?? "");
+  const m = str.match(/^(-?\d+(?:\.\d+)?)(.*)$/);
+  const num = m ? parseFloat(m[1]) : NaN;
+  const decimals = m && m[1].includes(".") ? m[1].split(".")[1].length : 0;
+  const shown = useCountUp(num, { delay, decimals });
+  return m ? <>{shown}{m[2]}</> : <>{str}</>;
+}
+
+/* Eval bar: spring ke saath bharti hai, bada swing aaye to seema par gold flash */
+function EvalBar({ share, flipped, title }) {
+  const prev = useRef(share);
+  const [swing, setSwing] = useState(false);
+
+  useEffect(() => {
+    const d = Math.abs(share - prev.current);
+    prev.current = share;
+    if (d < 10) return undefined;
+    setSwing(true);
+    const t = setTimeout(() => setSwing(false), 750);
+    return () => clearTimeout(t);
+  }, [share]);
+
+  return (
+    <div className={`st-evalbar${flipped ? " is-flip" : ""}${swing ? " is-swing" : ""}`} title={title} aria-hidden="true">
+      <div style={{ height: `${share}%`, [flipped ? "top" : "bottom"]: 0 }} />
+    </div>
+  );
+}
+
+/* Board par HAR move ka effect (move list hata di, isliye yahi move ki quality batata hai):
+   Brilliant/Great = sparkles, Best/Excellent = ek halki ring, Good/Book = bas flash + badge,
+   Inaccuracy/Mistake/Blunder/Miss = double ripple. Blunder par board halka shake. Colors CATEGORIES se. active=false ho (guess se pehle / explore) to kuch nahi. */
+const FX_KIND = {
+  Brilliant: "spark",
+  Great: "spark",
+  Best: "glow",
+  Excellent: "glow",
+  Good: "soft",
+  Book: "soft",
+  Inaccuracy: "ripple",
+  Mistake: "ripple",
+  Blunder: "ripple",
+  Miss: "ripple",
+};
+
+function squareBox(square, flipped) {
+  const f = square.charCodeAt(0) - 97;
+  const r = Number(square[1]) - 1;
+  return { left: `${(flipped ? 7 - f : f) * 12.5}%`, top: `${(flipped ? r : 7 - r) * 12.5}%` };
+}
+
+function BoardFx({ moveKey, square, cat, flipped, active, children }) {
+  const kind = active && square ? FX_KIND[cat] : null;
+  const [shake, setShake] = useState(false);
+
+  useEffect(() => {
+    if (!kind || cat !== "Blunder") return undefined;
+    setShake(true);
+    const t = setTimeout(() => setShake(false), 480);
+    return () => clearTimeout(t);
+  }, [moveKey, kind, cat]);
+
+  const color = (CATEGORIES[cat] || {}).color;
+
+  return (
+    <div className={`st-boardfx${shake ? " is-shake" : ""}`}>
+      {children}
+      {kind && (
+        <div key={moveKey} className="st-fx" style={{ ...squareBox(square, flipped), "--cat": color }} aria-hidden="true">
+          <span className="st-fx-fill" />
+          {kind === "ripple" && (
+            <>
+              <span className="st-fx-ripple" />
+              <span className="st-fx-ripple st-fx-ripple--2" />
+            </>
+          )}
+          {kind === "glow" && <span className="st-fx-ripple st-fx-ripple--soft" />}
+          {kind === "spark" && [0, 1, 2, 3].map((i) => <span key={i} className={`st-fx-spark st-fx-spark--${i}`} />)}
+          <i className="st-fx-badge">{CAT_GLYPH[cat]}</i>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -104,7 +243,7 @@ function AccRing({ value, tone, label }) {
           strokeDasharray={`${(pct / 100) * C} ${C}`}
         />
       </svg>
-      <strong className="st-ring-num">{has ? value.toFixed(1) : "—"}</strong>
+      <strong className="st-ring-num">{has ? <CountText text={value.toFixed(1)} delay={600} /> : "—"}</strong>
     </div>
   );
 }
@@ -178,7 +317,7 @@ function StoryBar({ moves, userColor, tps, cursor, tpIndex, onSelectTp, onSeek }
           <button
             key={tp.ply}
             className={`st-marker ${tp.kind === "mistake" ? "is-bad" : "is-good"} ${tpIndex === i ? "is-on" : ""}`}
-            style={{ left: `${n ? (tp.ply / n) * 100 : 0}%`, top: `${p ? Math.min(82, Math.max(18, p.y)) : 50}%` }}
+            style={{ left: `${n ? (tp.ply / n) * 100 : 0}%`, top: `${p ? Math.min(82, Math.max(18, p.y)) : 50}%`, "--i": i }}
             onClick={(event) => {
               event.stopPropagation();
               onSelectTp(i);
@@ -207,7 +346,6 @@ export default function Review() {
   const [guess, setGuess] = useState(null);
   const [revealed, setRevealed] = useState(false);
   const [selected, setSelected] = useState(null);
-  const [showAll, setShowAll] = useState(false);
   const [flipExtra, setFlipExtra] = useState(false);
   const [addedIds, setAddedIds] = useState({});
   const [tab, setTab] = useState("story");
@@ -266,7 +404,6 @@ export default function Review() {
         const points = pickTurningPoints(loaded.record.userMoves);
 
         setData(loaded);
-        setShowAll(false);
         setFlipExtra(false);
         setGuess(null);
         setRevealed(false);
@@ -323,10 +460,6 @@ export default function Review() {
   /* Explore: guess karne se pehle band rehta hai, warna engine jawab bata deta */
   const showExplore = tab === "explore" && !awaitingGuess;
   const ex = useExplore(fen, showExplore);
-
-  useEffect(() => {
-    if (awaitingGuess && tab === "explore") setTab("story");
-  }, [awaitingGuess, tab]);
 
   /* Kya ye position Leak Lab mein pehle se hai? */
   useEffect(() => {
@@ -528,15 +661,30 @@ export default function Review() {
   const myAcc = data ? data.summary.acc[userColor] : null;
   const oppAcc = data ? data.summary.acc[userColor === "w" ? "b" : "w"] : null;
   const myCounts = data ? data.summary.counts[userColor] : {};
+  const myPhases = data?.phases ? data.phases[userColor] : null;
   const sideName = userColor === "w" ? rv("gWhite") : rv("gBlack");
-
-  const rows = [];
-  if (data) for (let i = 0; i < data.moves.length; i += 2) rows.push([data.moves[i], data.moves[i + 1]]);
 
   const tpDone = tp && answerShown;
 
+  /* Game overview: accuracy + opening / middlegame / endgame */
+  const overview = [
+    { key: "acc", label: lit("Accuracy"), value: typeof myAcc === "number" ? myAcc.toFixed(1) : "—" },
+    ...PHASES.map((phase) => ({
+      key: phase,
+      label: rv(`ph_${phase}`),
+      value: myPhases && myPhases[phase] ? `${Math.round(myPhases[phase].acc)}%` : "—",
+    })),
+  ];
+
   return (
     <div className="st-page">
+      {data && (
+        <header className="st-head">
+          <h1 className="st-title">{lit("Game Review")}</h1>
+          <p className="st-sub">{lit("Learn from your games. Improve with purpose.")}</p>
+        </header>
+      )}
+
       {loadError && (
         <p className="st-error" role="alert">
           {loadError}
@@ -544,22 +692,28 @@ export default function Review() {
       )}
 
       {data && (
-        <div className="st-grid">
-          {/* Left: board */}
+        <div className="st-grid" key={data.game.id}>
+          {/* Centre: board */}
           <section className="q-card st-boardcard">
             <div className="st-boardrow">
-              <div className="st-evalbar" title={rv("whiteShare", { pct: Math.round(whiteShare) })} aria-hidden="true">
-                <div style={{ height: `${whiteShare}%`, [flipped ? "top" : "bottom"]: 0 }} />
-              </div>
-              <Board
-                fen={ex.active ? ex.fen : fen}
+              <EvalBar share={whiteShare} flipped={flipped} title={rv("whiteShare", { pct: Math.round(whiteShare) })} />
+              <BoardFx
+                moveKey={`${data.game.id}:${cursor}`}
+                square={currentMove ? currentMove.to : null}
+                cat={currentMove ? currentMove.cat : null}
                 flipped={flipped}
-                lastMove={ex.active && ex.trail.length ? ex.lastMove : lastMove}
-                arrow={ex.active ? ex.arrow : arrow}
-                selected={ex.active ? ex.selected : selected}
-                targets={ex.active ? ex.targets : targets}
-                onSquareClick={ex.active ? ex.squareClick : awaitingGuess ? handleSquare : null}
-              />
+                active={!awaitingGuess && !ex.active}
+              >
+                <Board
+                  fen={ex.active ? ex.fen : fen}
+                  flipped={flipped}
+                  lastMove={ex.active && ex.trail.length ? ex.lastMove : lastMove}
+                  arrow={ex.active ? ex.arrow : arrow}
+                  selected={ex.active ? ex.selected : selected}
+                  targets={ex.active ? ex.targets : targets}
+                  onSquareClick={ex.active ? ex.squareClick : awaitingGuess ? handleSquare : null}
+                />
+              </BoardFx>
             </div>
 
             <div className="st-controls">
@@ -584,9 +738,9 @@ export default function Review() {
             </div>
           </section>
 
-          {/* Middle: story + turning point */}
+          {/* Left: game, overview, key moment */}
           <section className="st-mid">
-            <div className="st-gamebar">
+            <div className="q-card st-gamebar">
               <select className="st-select" value={gameId || ""} onChange={changeGame} aria-label={rv("chooseGame")}>
                 {games.map((g) => (
                   <option key={g.id} value={g.id}>
@@ -598,20 +752,16 @@ export default function Review() {
               <img className="st-gamebar-pawn" src={glassPawn} alt="" draggable="false" />
             </div>
 
-            <div className="q-card st-storycard">
-              <div className="st-storyhead">
-                <span className="q-eyebrow">{rv("story")}</span>
-                <span className="st-jump">{rv("jump")}</span>
-              </div>
-              <StoryBar
-                moves={data.moves}
-                userColor={userColor}
-                tps={tps}
-                cursor={cursor}
-                tpIndex={tpIndex}
-                onSelectTp={selectTp}
-                onSeek={seek}
-              />
+            <div className="q-card st-overview">
+              <span className="q-eyebrow">{lit("Game overview")}</span>
+              <ul className="st-ov" aria-label={rv("phNote")}>
+                {overview.map((item, i) => (
+                  <li key={item.key} style={{ "--i": i }}>
+                    <strong><CountText text={item.value} delay={500 + i * 90} /></strong>
+                    <span>{item.label}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
 
             <div className="st-tabs" role="tablist" aria-label={rv("reviewView")}>
@@ -640,7 +790,10 @@ export default function Review() {
             {showExplore ? (
               <ExplorePanel ex={ex} />
             ) : tp ? (
-              <div className="q-card st-tp">
+              <div
+                key={`tp-${tpIndex}-${answerShown ? 1 : 0}`}
+                className={`q-card st-tp${answerShown ? (tp.kind === "mistake" ? " is-mistake" : " is-good") : ""}`}
+              >
                 <div className="st-tp-head">
                   <span className="q-eyebrow">
                     {rv("tpOf", { n: tpIndex + 1, total: tps.length, move: tp.moveNumber })}
@@ -702,8 +855,8 @@ export default function Review() {
                       <button className="st-btn" onClick={replayPosition}>
                         {rv("replay")}
                       </button>
-                      {tp.kind === "mistake" && TRAIN_MAP[tp.leak] && (
-                        <button className="st-btn" onClick={() => requestCoachLesson(tp.leak)}>
+                      {tp.kind === "mistake" && tp.leak && (
+                        <button className="st-btn" onClick={() => trainLeak(tp.leak)}>
                           {bt("trainPattern")}
                         </button>
                       )}
@@ -747,63 +900,52 @@ export default function Review() {
             )}
           </section>
 
-          {/* Right: accuracy + moves */}
-          <aside className="q-card st-side">
-            <div className="st-acc-row">
-              <span className="st-label">{rv("you")}</span>
-              <AccRing value={myAcc} tone="you" label={rv("yours")} />
-            </div>
+          {/* Right: move list, engine evaluation (story graph), accuracy */}
+          <aside className="st-side">
+            <section className="q-card st-accard">
+              <div className="st-rings">
+                <div className="st-acc-row">
+                  <span className="st-label">{rv("you")}</span>
+                  <AccRing value={myAcc} tone="you" label={rv("yours")} />
+                </div>
 
-            <div className="st-acc-row">
-              <span className="st-label">{rv("opponent")}</span>
-              <AccRing value={oppAcc} tone="opp" label={rv("opponent")} />
-            </div>
-            <p className="st-acc-note">{rv("accNote")}</p>
-
-            <div className="st-divider" />
-
-            <span className="st-label">{rv("yourMoves")}</span>
-            <ul className="st-counts">
-              {CATEGORY_ORDER.filter((cat) => myCounts[cat]).map((cat) => (
-                <li key={cat} style={{ "--cat": CATEGORIES[cat].color }}>
-                  <span className="st-count-name">
-                    <CatBadge cat={cat} /> {lit(cat)}
-                  </span>
-                  <strong>{myCounts[cat]}</strong>
-                </li>
-              ))}
-            </ul>
-
-            <div className="st-divider" />
-
-            <button className="st-all" onClick={() => setShowAll((v) => !v)} aria-expanded={showAll}>
-              {rv("allMoves", { n: total })} {showAll ? "▴" : "▾"}
-            </button>
-            <p className="st-acc-note">{rv("listNote")}</p>
-
-            {showAll && (
-              <div className="st-moves">
-                {rows.map((pair, r) => (
-                  <div key={r} className="st-move-row">
-                    <span className="st-move-no">{r + 1}.</span>
-                    {pair.map((move, c) =>
-                      move ? (
-                        <button
-                          key={move.ply}
-                          className={`st-move ${cursor === move.ply ? "is-current" : ""}`}
-                          onClick={() => seek(move.ply)}
-                        >
-                          <i className="st-dot" style={{ background: (CATEGORIES[move.cat] || CATEGORIES.Pending).color }} />
-                          {move.san}
-                        </button>
-                      ) : (
-                        <span key={`empty-${c}`} />
-                      )
-                    )}
-                  </div>
-                ))}
+                <div className="st-acc-row">
+                  <span className="st-label">{rv("opponent")}</span>
+                  <AccRing value={oppAcc} tone="opp" label={rv("opponent")} />
+                </div>
               </div>
-            )}
+              <p className="st-acc-note">{rv("accNote")}</p>
+
+              <div className="st-divider" />
+
+              <span className="st-label">{rv("yourMoves")}</span>
+              <ul className="st-counts">
+                {CATEGORY_ORDER.filter((cat) => myCounts[cat]).map((cat, i) => (
+                  <li key={cat} style={{ "--cat": CATEGORIES[cat].color, "--i": i }}>
+                    <span className="st-count-name">
+                      <CatBadge cat={cat} /> {lit(cat)}
+                    </span>
+                    <strong><CountText text={String(myCounts[cat])} delay={650} /></strong>
+                  </li>
+                ))}
+              </ul>
+            </section>
+
+            <section className="q-card st-storycard">
+              <div className="st-storyhead">
+                <span className="q-eyebrow">{rv("story")}</span>
+                <span className="st-jump">{rv("jump")}</span>
+              </div>
+              <StoryBar
+                moves={data.moves}
+                userColor={userColor}
+                tps={tps}
+                cursor={cursor}
+                tpIndex={tpIndex}
+                onSelectTp={selectTp}
+                onSeek={seek}
+              />
+            </section>
           </aside>
         </div>
       )}

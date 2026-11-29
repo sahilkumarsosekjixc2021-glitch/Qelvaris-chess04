@@ -13,7 +13,7 @@ export function EchoPieceDefs() {
     <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true">
       <defs>
         <linearGradient id="ecGW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff6d8" /><stop offset="1" stopColor="#b9a66a" /></linearGradient>
-        <linearGradient id="ecGB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#1f5c49" /><stop offset="1" stopColor="#04100c" /></linearGradient>
+        <linearGradient id="ecGB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#10261f" /><stop offset="1" stopColor="#010403" /></linearGradient>
       </defs>
     </svg>
   );

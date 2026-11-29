@@ -1,0 +1,65 @@
+/* Rogue AI: setup + result screen = main site theme (BioCorruption / BitFlip jaisa).
+   Game screen apna Rogue theme rakhta hai. Sab .rogue-site ke andar scoped. */
+.qv-main:has(.rogue-site) { background: #0b100e !important; animation: none !important; }
+.qv-main:has(.rogue-site)::before, .qv-main:has(.rogue-site)::after { display: none !important; }
+
+.rogue-root.rogue-root.rogue-root.rogue-site {
+  --bg: #0b100e; --card: #0f1614; --ink: #d6dfda; --mute: #93a29b; --line: #1d2723; --soft: #131c18;
+  --accent: #e0b04e; --accent-ink: #1b1405; --win: #7fb59a; --loss: #d9705a; --draw: #93a29b;
+  --sq-l: #d6dfda; --sq-d: #2a3832; color-scheme: dark;
+  --ms-serif: Fraunces, Georgia, "Times New Roman", serif; --ms-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  align-content: start; padding: 28px 16px 32px;
+}
+@keyframes rsx-rise { from { opacity: 0; transform: translateY(18px); } }
+@keyframes rsx-blur { from { opacity: 0; filter: blur(8px); transform: translateY(10px); } }
+@keyframes rsx-ping { 0% { box-shadow: 0 0 0 0 rgba(224, 176, 78, .55); } 70%, 100% { box-shadow: 0 0 0 8px rgba(224, 176, 78, 0); } }
+
+.rogue-site .rs-board { max-width: 560px; padding: 26px 28px; gap: 20px; border-radius: 20px; text-align: left; animation: rsx-rise .65s var(--ms-ease) backwards; }
+.rogue-site .rs-board > * { animation: rsx-rise .6s var(--ms-ease) backwards; }
+.rogue-site .rs-board > :nth-child(2) { animation-delay: .1s; } .rogue-site .rs-board > :nth-child(3) { animation-delay: .16s; }
+.rogue-site .rs-board > :nth-child(4) { animation-delay: .22s; } .rogue-site .rs-board > :nth-child(5) { animation-delay: .28s; }
+.rogue-site .rs-board > :nth-child(6) { animation-delay: .34s; } .rogue-site .rs-board > :nth-child(7) { animation-delay: .4s; }
+
+.rogue-site .rs-back { justify-self: start; display: inline-flex; align-items: center; gap: 6px; padding: 7px 13px 7px 11px; font: 600 12.5px/1 Inter, system-ui, sans-serif; color: var(--mute); background: transparent; border: 1px solid #2a3832; border-radius: 999px; cursor: pointer; transition: color .16s, border-color .16s, transform .15s; }
+.rogue-site .rs-back span { display: inline-block; transition: transform .2s; }
+.rogue-site .rs-back:hover { color: var(--accent); border-color: var(--accent); }
+.rogue-site .rs-back:hover span { transform: translateX(-3px); }
+.rogue-site .rs-back:active { transform: scale(.96); }
+
+.rogue-site .rs-kicker { display: flex; align-items: center; gap: 9px; font: 600 12.5px/1.2 Inter, system-ui, sans-serif; color: var(--accent); }
+.rogue-site .rs-kicker::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); animation: rsx-ping 2s ease-out infinite; }
+.rogue-site .rs-top h1 { margin: 8px 0 0; font: 600 clamp(30px, 4vw, 40px)/1.1 var(--ms-serif); letter-spacing: -.015em; color: #f2f6f3; animation: rsx-blur .85s var(--ms-ease) .1s backwards; }
+.rogue-site .rs-meta { font-weight: 600; color: var(--mute); }
+.rogue-site .rs-lbl { font-weight: 600; font-size: 12.5px; margin-bottom: 10px; }
+
+.rogue-site .rs-pick, .rogue-site .rs-opp { border: 1px solid var(--line); background: var(--soft); border-radius: 14px; transition: border-color .2s, background .2s, transform .15s; }
+.rogue-site .rs-pick { padding: 12px 4px 10px; font: 600 13.5px Inter, system-ui, sans-serif; gap: 8px; }
+.rogue-site .rs-pick:hover, .rogue-site .rs-opp:hover { border-color: #2a3832; transform: translateY(-2px); }
+.rogue-site .rs-pick[aria-pressed="true"] { border-color: var(--accent); background: rgba(224, 176, 78, .08); color: #f2f6f3; }
+.rogue-site .rs-opp[aria-pressed="true"] { border-color: var(--c); background: color-mix(in srgb, var(--c) 10%, var(--soft)); }
+.rogue-site .rs-tile { border-radius: 9px; font-family: inherit; }
+.rogue-site .rs-tile.w { background: #d6dfda; color: #0b100e; text-shadow: none; }
+.rogue-site .rs-tile.b { background: #1d2723; color: #d6dfda; border: 1px solid #2a3832; }
+.rogue-site .rs-tile.r { background: linear-gradient(135deg, #d6dfda 50%, #1d2723 50%); color: #66756e; font-weight: 800; }
+.rogue-site .rs-otx b { color: #f2f6f3; font-weight: 600; }
+.rogue-site .rs-oav { background: #0f1614; }
+
+.rogue-site .rs-chip { padding: 9px 14px; font: 600 13px/1 Inter, system-ui, sans-serif; border-color: #2a3832; transition: color .16s, border-color .16s, transform .15s; }
+.rogue-site .rs-chip:hover { color: var(--accent); border-color: var(--accent); transform: translateY(-1px); }
+.rogue-site .rs-chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.rogue-site .rs-panel { background: var(--soft); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+.rogue-site .rs-hint { font-size: 13px; line-height: 1.55; } .rogue-site .rs-hint b { color: var(--accent); }
+
+.rogue-site .rs-go { position: relative; overflow: hidden; padding: 15px; font: 600 15px/1 Inter, system-ui, sans-serif; border-radius: 12px; transition: transform .15s, filter .2s; }
+.rogue-site .rs-go::after { content: ""; position: absolute; top: 0; left: -60%; width: 40%; height: 100%; background: linear-gradient(100deg, transparent, rgba(255,255,255,.4), transparent); transform: skewX(-20deg); }
+.rogue-site .rs-go:hover { transform: translateY(-2px); filter: brightness(1.07); }
+.rogue-site .rs-go:hover::after { left: 130%; transition: left .6s; }
+.rogue-site .rs-go:active { transform: scale(.98); }
+.rogue-site .rs-alt { border-color: #2a3832; font: 600 13px Inter, system-ui, sans-serif; } .rogue-site .rs-alt:hover { border-color: var(--accent); color: var(--accent); background: transparent; }
+.rogue-site .rs-st { background: var(--soft); border: 1px solid var(--line); }
+.rogue-site .rs-res h1 { font-family: var(--ms-serif); font-weight: 600; animation: rsx-blur .85s var(--ms-ease) .1s backwards; }
+.rogue-site button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+@media (max-width: 600px) { .rogue-root.rogue-root.rogue-root.rogue-site { padding: 14px 12px 24px; } .rogue-site .rs-board { padding: 20px 16px; } }
+@media (prefers-reduced-motion: reduce) { .rogue-site *, .rogue-site *::before, .rogue-site *::after { animation: none !important; transition-duration: .01ms !important; } }

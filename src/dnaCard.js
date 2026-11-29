@@ -25,16 +25,17 @@ const H = 1440;
 const FONT = '"Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Devanagari", sans-serif';
 
 const C = {
-  bg1: "#041016",
-  bg2: "#0a2a2f",
-  cyan: "#3ce8f2",
-  amber: "#f7c948",
-  pink: "#ff4d8d",
-  green: "#6ee7a8",
-  text: "#eef7f7",
-  muted: "#8fb0b3",
-  line: "rgba(120, 220, 230, 0.16)",
-  panel: "rgba(12, 36, 42, 0.82)",
+  bg1: "#070c14",
+  bg2: "#111c2e",
+  cyan: "#f7b538", // accent (gold), naam purana hai
+  teal: "#4fd1c5", // previous period
+  amber: "#f7b538",
+  pink: "#ff7d7d", // loss / focus area
+  green: "#61d69a",
+  text: "#eef1f6",
+  muted: "#8c97ab",
+  line: "rgba(130, 170, 190, 0.18)",
+  panel: "rgba(20, 32, 50, 0.82)",
 };
 
 // radar chart 50 (centre) se 100 (kinara) tak chalta hai, site ke radar jaisa
@@ -100,7 +101,7 @@ function drawNetwork(ctx) {
     for (let j = i + 1; j < points.length; j++) {
       const d = Math.hypot(points[i][0] - points[j][0], points[i][1] - points[j][1]);
       if (d < 280) {
-        ctx.strokeStyle = `rgba(60, 232, 242, ${0.1 * (1 - d / 280)})`;
+        ctx.strokeStyle = `rgba(247, 181, 56, ${0.1 * (1 - d / 280)})`;
         ctx.beginPath();
         ctx.moveTo(points[i][0], points[i][1]);
         ctx.lineTo(points[j][0], points[j][1]);
@@ -108,7 +109,7 @@ function drawNetwork(ctx) {
       }
     }
   }
-  ctx.fillStyle = "rgba(60, 232, 242, 0.28)";
+  ctx.fillStyle = "rgba(247, 181, 56, 0.28)";
   points.forEach(([x, y]) => {
     ctx.beginPath();
     ctx.arc(x, y, 3, 0, Math.PI * 2);
@@ -120,25 +121,25 @@ function drawBackground(ctx) {
   const base = ctx.createLinearGradient(0, 0, W * 0.4, H);
   base.addColorStop(0, C.bg2);
   base.addColorStop(0.55, C.bg1);
-  base.addColorStop(1, "#06141a");
+  base.addColorStop(1, "#0a1220");
   ctx.fillStyle = base;
   ctx.fillRect(0, 0, W, H);
 
   const glowA = ctx.createRadialGradient(150, 130, 0, 150, 130, 620);
-  glowA.addColorStop(0, "rgba(60, 232, 242, 0.20)");
-  glowA.addColorStop(1, "rgba(60, 232, 242, 0)");
+  glowA.addColorStop(0, "rgba(247, 181, 56, 0.20)");
+  glowA.addColorStop(1, "rgba(247, 181, 56, 0)");
   ctx.fillStyle = glowA;
   ctx.fillRect(0, 0, W, H);
 
   const glowB = ctx.createRadialGradient(W - 100, H - 180, 0, W - 100, H - 180, 640);
-  glowB.addColorStop(0, "rgba(255, 77, 141, 0.16)");
-  glowB.addColorStop(1, "rgba(255, 77, 141, 0)");
+  glowB.addColorStop(0, "rgba(79, 209, 197, 0.16)");
+  glowB.addColorStop(1, "rgba(79, 209, 197, 0)");
   ctx.fillStyle = glowB;
   ctx.fillRect(0, 0, W, H);
 
   drawNetwork(ctx);
 
-  ctx.strokeStyle = "rgba(60, 232, 242, 0.28)";
+  ctx.strokeStyle = "rgba(247, 181, 56, 0.28)";
   ctx.lineWidth = 2;
   roundRect(ctx, 24, 24, W - 48, H - 48, 38);
   ctx.stroke();
@@ -147,8 +148,8 @@ function drawBackground(ctx) {
 function drawPhoto(ctx, img, cx, cy, r) {
   // glow
   const glow = ctx.createRadialGradient(cx, cy, r * 0.8, cx, cy, r * 1.7);
-  glow.addColorStop(0, "rgba(60, 232, 242, 0.30)");
-  glow.addColorStop(1, "rgba(60, 232, 242, 0)");
+  glow.addColorStop(0, "rgba(247, 181, 56, 0.30)");
+  glow.addColorStop(1, "rgba(247, 181, 56, 0)");
   ctx.fillStyle = glow;
   ctx.fillRect(cx - r * 2, cy - r * 2, r * 4, r * 4);
 
@@ -164,7 +165,7 @@ function drawPhoto(ctx, img, cx, cy, r) {
     const h = img.height * scale;
     ctx.drawImage(img, cx - w / 2, cy - h / 2, w, h);
   } else {
-    ctx.fillStyle = "#0d2c33";
+    ctx.fillStyle = "#14223a";
     ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
     ctx.fillStyle = C.cyan;
     ctx.font = font(700, r * 1.1);
@@ -176,7 +177,7 @@ function drawPhoto(ctx, img, cx, cy, r) {
 
   const ring = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
   ring.addColorStop(0, C.cyan);
-  ring.addColorStop(1, C.pink);
+  ring.addColorStop(1, C.teal);
   ctx.strokeStyle = ring;
   ctx.lineWidth = 6;
   ctx.beginPath();
@@ -207,7 +208,7 @@ function drawHeader(ctx, data, img) {
     const wide = ctx.measureText(second).width;
     const grad = ctx.createLinearGradient(x, 0, x + wide, 0);
     grad.addColorStop(0, C.cyan);
-    grad.addColorStop(1, C.pink);
+    grad.addColorStop(1, "#ffd98a");
     ctx.fillStyle = grad;
     ctx.fillText(second, x, 192);
   }
@@ -217,9 +218,9 @@ function drawHeader(ctx, data, img) {
   const label = fitText(ctx, data.chip, 640);
   const chipW = ctx.measureText(label).width + 64;
   roundRect(ctx, 268, 216, chipW, 46, 23);
-  ctx.fillStyle = "rgba(60, 232, 242, 0.10)";
+  ctx.fillStyle = "rgba(247, 181, 56, 0.10)";
   ctx.fill();
-  ctx.strokeStyle = "rgba(60, 232, 242, 0.35)";
+  ctx.strokeStyle = "rgba(247, 181, 56, 0.35)";
   ctx.lineWidth = 1.5;
   ctx.stroke();
   ctx.fillStyle = C.green;
@@ -246,7 +247,7 @@ function drawRadar(ctx, skills, previous, legend) {
 
   // panel
   roundRect(ctx, 56, 280, W - 112, 670, 36);
-  ctx.fillStyle = "rgba(10, 32, 38, 0.55)";
+  ctx.fillStyle = "rgba(14, 22, 36, 0.55)";
   ctx.fill();
   ctx.strokeStyle = C.line;
   ctx.lineWidth = 1.5;
@@ -261,13 +262,13 @@ function drawRadar(ctx, skills, previous, legend) {
       else ctx.lineTo(x, y);
     });
     ctx.closePath();
-    ctx.strokeStyle = k === 4 ? "rgba(60, 232, 242, 0.34)" : "rgba(120, 220, 230, 0.16)";
+    ctx.strokeStyle = k === 4 ? "rgba(247, 181, 56, 0.34)" : "rgba(130, 170, 190, 0.16)";
     ctx.lineWidth = k === 4 ? 2.5 : 1.5;
     ctx.stroke();
   });
 
   // axes
-  ctx.strokeStyle = "rgba(120, 220, 230, 0.16)";
+  ctx.strokeStyle = "rgba(130, 170, 190, 0.16)";
   ctx.lineWidth = 1.5;
   skills.forEach((_, i) => {
     const [x, y] = point(i, 100);
@@ -278,7 +279,7 @@ function drawRadar(ctx, skills, previous, legend) {
   });
 
   // ring numbers (upar wali axis par)
-  ctx.fillStyle = "rgba(143, 176, 179, 0.7)";
+  ctx.fillStyle = "rgba(140, 151, 171, 0.7)";
   ctx.font = font(600, 17);
   ctx.textAlign = "left";
   [60, 80, 100].forEach((ring) => {
@@ -300,7 +301,7 @@ function drawRadar(ctx, skills, previous, legend) {
   if (previous && previous.some((item) => item.value !== null && item.value !== undefined)) {
     trace(previous);
     ctx.setLineDash([12, 10]);
-    ctx.strokeStyle = C.amber;
+    ctx.strokeStyle = C.teal;
     ctx.lineWidth = 3;
     ctx.stroke();
     ctx.setLineDash([]);
@@ -309,14 +310,14 @@ function drawRadar(ctx, skills, previous, legend) {
   // current
   trace(skills);
   const fill = ctx.createRadialGradient(cx, cy, 0, cx, cy, R);
-  fill.addColorStop(0, "rgba(60, 232, 242, 0.10)");
-  fill.addColorStop(1, "rgba(60, 232, 242, 0.34)");
+  fill.addColorStop(0, "rgba(247, 181, 56, 0.10)");
+  fill.addColorStop(1, "rgba(247, 181, 56, 0.34)");
   ctx.fillStyle = fill;
   ctx.fill();
   ctx.strokeStyle = C.cyan;
   ctx.lineWidth = 5;
   ctx.lineJoin = "round";
-  ctx.shadowColor = "rgba(60, 232, 242, 0.55)";
+  ctx.shadowColor = "rgba(247, 181, 56, 0.55)";
   ctx.shadowBlur = 18;
   ctx.stroke();
   ctx.shadowBlur = 0;
@@ -326,7 +327,7 @@ function drawRadar(ctx, skills, previous, legend) {
     const has = item.value !== null && item.value !== undefined;
     if (has) {
       const [px, py] = point(i, item.value);
-      ctx.fillStyle = "#06141a";
+      ctx.fillStyle = "#0a1220";
       ctx.beginPath();
       ctx.arc(px, py, 10, 0, Math.PI * 2);
       ctx.fill();
@@ -370,7 +371,7 @@ function drawRadar(ctx, skills, previous, legend) {
   ctx.fillStyle = C.muted;
   ctx.fillText(legend.current, 138, 332);
   if (legend.previous) {
-    ctx.strokeStyle = C.amber;
+    ctx.strokeStyle = C.teal;
     ctx.lineWidth = 3;
     ctx.setLineDash([8, 6]);
     ctx.beginPath();
@@ -439,7 +440,7 @@ function drawLeaks(ctx, data) {
 
   leaks.forEach((leak, i) => {
     const rowY = y + 70 + i * 50;
-    ctx.fillStyle = "rgba(60, 232, 242, 0.12)";
+    ctx.fillStyle = "rgba(247, 181, 56, 0.12)";
     roundRect(ctx, x + 26, rowY, 36, 36, 10);
     ctx.fill();
     ctx.fillStyle = C.cyan;

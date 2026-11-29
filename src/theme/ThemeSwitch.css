@@ -1,0 +1,65 @@
+/* Appearance card (Settings). Sirf tokens (var(--...)) use hote hain, isliye dono themes me khud badalta hai. */
+.ts-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 14px; }
+
+.ts-opt {
+  position: relative;
+  display: grid;
+  gap: 10px;
+  padding: 12px 12px 10px;
+  font: inherit;
+  color: var(--text);
+  text-align: center;
+  cursor: pointer;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 16px;
+  background: var(--surface-2);
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.ts-opt:hover { border-color: var(--accent); }
+.ts-opt.is-on { border: 2.5px solid var(--accent); padding: 11px 11px 9px; box-shadow: 0 0 0 3px var(--accent-soft); }
+.ts-opt:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+.ts-name { font-size: 14px; font-weight: 700; }
+
+.ts-check {
+  position: absolute;
+  z-index: 2;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--accent-ink);
+  background: var(--accent);
+  border-radius: 50%;
+}
+
+.ts-preview {
+  position: relative;
+  display: block;
+  height: 72px;
+  padding: 12px;
+  border: 1px solid;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.ts-preview i { display: block; height: 7px; width: 62%; margin-bottom: 8px; border-radius: 4px; }
+.ts-preview b { position: absolute; right: 10px; top: 22px; width: 28px; height: 30px; border: 1px solid; border-radius: 6px; }
+
+.ts-saved {
+  margin: 14px 0 0;
+  padding: 11px 15px;
+  font-size: 13px;
+  color: var(--muted);
+  background: var(--surface-3);
+  border-radius: 10px;
+}
+
+@media (max-width: 560px) {
+  .ts-grid { gap: 8px; }
+  .ts-preview { height: 56px; padding: 9px; }
+}
+@media (prefers-reduced-motion: reduce) { .ts-opt { transition: none; } }

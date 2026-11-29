@@ -18,11 +18,10 @@ import {
 import { OPENING_LINES } from "./openings";
 import { getSetting, setSetting } from "./storage";
 import "./Openings.css";
-import "./OpeningsGlow.css";
-import "./OpeningTreeTheme.css";
 import "./shell/OpeningsBackground.css";
 import "./shell/OpeningsPolish.css";
 import "./shell/OpeningsTheme.css";
+import "./OpeningsRedesign.css"; // sabse last CSS
 import PageLoader, { usePageLoaderDelay } from "./PageLoader";
 import OpeningExplorer from "./explorer/OpeningExplorer";
 import LabHome from "./middlegames/LabHome";
@@ -212,6 +211,57 @@ function Ring({ value, percent, label, tone }) {
   );
 }
 
+function CountUp({ value }) {
+  const [shown, setShown] = useState(0);
+
+  useEffect(() => {
+    let frame;
+    let start;
+    const tick = (now) => {
+      start ??= now;
+      const t = Math.min(1, (now - start) / 900);
+      setShown(Math.round(value * (1 - (1 - t) ** 3)));
+      if (t < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [value]);
+
+  return shown;
+}
+
+/* Selected line ka board: chaalein ek-ek karke chalti hain */
+function LineBoard({ path, flipped }) {
+  const [ply, setPly] = useState(0);
+
+  useEffect(() => {
+    if (ply >= path.length) return undefined;
+    const timer = setTimeout(() => setPly((p) => p + 1), 420);
+    return () => clearTimeout(timer);
+  }, [ply, path.length]);
+
+  return (
+    <>
+      <div className="ox-board">
+        <Board
+          fen={ply === 0 ? START_FEN : fenForPath(path.slice(0, ply))}
+          flipped={flipped}
+          showCoords={false}
+        />
+      </div>
+
+      <div className="ox-replay">
+        <button className="qo-btn" onClick={() => setPly(0)}>
+          ↻ Replay moves
+        </button>
+        <span>
+          {ply} / {path.length}
+        </span>
+      </div>
+    </>
+  );
+}
+
 function Tree({ root, path, color, onPick }) {
   const { placed, width, height } = useMemo(
     () => layoutTree(root, path),
@@ -242,22 +292,6 @@ function Tree({ root, path, color, onPick }) {
         role="group"
         aria-label={`Your opening tree as ${sideName(color)}`}
       >
-        <defs>
-          <filter id="qo-glow" filterUnits="userSpaceOnUse" x="-200" y="-200" width="3000" height="3000">
-            <feGaussianBlur stdDeviation="2.4" result="b" />
-            <feMerge>
-              <feMergeNode in="b" />
-              <feMergeNode in="SourceGraphic" />
-            </feMerge>
-          </filter>
-          {[["good", "#27a2ac"], ["mid", "#a98934"], ["bad", "#b2376c"], ["few", "#576776"]].map(([k, c]) => (
-            <radialGradient key={k} id={`qo-g-${k}`} cx="35%" cy="30%">
-              <stop offset="0" stopColor="#fff" stopOpacity=".6" />
-              <stop offset=".4" stopColor={c} />
-              <stop offset="1" stopColor={c} stopOpacity=".45" />
-            </radialGradient>
-          ))}
-        </defs>
         {placed.map((col, depth) => {
           if (depth === 0) return null;
 
@@ -267,15 +301,22 @@ function Tree({ root, path, color, onPick }) {
 
           if (!parent) return null;
 
-          return col.items.map((it) => (
-            <path
-              key={`e-${depth}-${it.node.san}`}
-              d={`M${parent.x} ${parent.y} C${(parent.x + it.x) / 2} ${parent.y} ${(parent.x + it.x) / 2} ${it.y} ${it.x} ${it.y}`}
-              className={`qo-edge qo-edge--${scoreClass(it.node)}`}
-              style={{ strokeWidth: 1.4 + 3 * Math.sqrt(it.node.games / rootGames) }}
-              filter="url(#qo-glow)"
-            />
-          ));
+          return col.items.map((it) => {
+            const d = `M${parent.x} ${parent.y} C${(parent.x + it.x) / 2} ${parent.y} ${(parent.x + it.x) / 2} ${it.y} ${it.x} ${it.y}`;
+            const onPath = col.selected === it.node.san;
+
+            return (
+              <g key={`e-${path.slice(0, depth).join("-")}-${it.node.san}`} style={{ "--d": depth }}>
+                <path
+                  d={d}
+                  pathLength="1"
+                  className={`qo-edge qo-edge--${scoreClass(it.node)}${onPath ? " is-path" : ""}`}
+                  style={{ strokeWidth: 1.4 + 3 * Math.sqrt(it.node.games / rootGames) }}
+                />
+                {onPath && <path d={d} className="ox-flow" />}
+              </g>
+            );
+          });
         })}
 
         {placed.map((col, depth) =>
@@ -293,8 +334,9 @@ function Tree({ root, path, color, onPick }) {
 
             return (
               <g
-                key={`${depth}-${it.node.san}`}
-                className="qo-tn"
+                key={`${depth}-${path.slice(0, depth).join("-")}-${it.node.san}`}
+                className={`qo-tn${isSel ? " is-on" : ""}`}
+                style={{ "--d": depth }}
                 role="button"
                 tabIndex={0}
                 aria-pressed={isSel}
@@ -321,7 +363,6 @@ function Tree({ root, path, color, onPick }) {
                   cy={it.y}
                   r={r}
                   className={`qo-c qo-c--${cls}`}
-                  filter="url(#qo-glow)"
                 />
 
                 <text
@@ -1084,6 +1125,8 @@ function OpeningsPage({ onSection }) {
 
   const total = data.usedCount.w + data.usedCount.b;
 
+  const topMove = [...(root?.children ?? [])].sort((a, b) => b.games - a.games)[0];
+
   const isWeakest =
     gaps.length > 0 &&
     gaps[0].path.join(" ") === path.join(" ");
@@ -1245,7 +1288,7 @@ function OpeningsPage({ onSection }) {
 
       {total > 0 && (
         <>
-        <header className="qs-head">
+        <header className="qs-head ox-hero">
           <div className="qs-head-copy">
             <div className="qs-head-eyebrow">Your games</div>
             <h2>
@@ -1253,13 +1296,18 @@ function OpeningsPage({ onSection }) {
             </h2>
             <p>Every opening you played, how it scored, and where you leave your preparation.</p>
           </div>
-          <div className="qs-head-meta">
-            <span><b>{total}</b>games</span>
-            <span><b>{root.children.length}</b>first moves</span>
-            <span><b>{gaps.length}</b>weak lines</span>
-          </div>
         </header>
         <div className="qo-layout">
+          <div className="ox-main">
+          <div className="ox-stats">
+            <div><strong className="is-gold"><CountUp value={total} /></strong><span>games</span></div>
+            <div><strong><CountUp value={root.children.length} /></strong><span>first moves</span></div>
+            <div><strong className="is-bad"><CountUp value={gaps.length} /></strong><span>weak lines</span></div>
+            <div>
+              <strong className="is-good">{topMove && topMove.games >= 2 ? pct(topMove.score) : "–"}</strong>
+              <span>{topMove ? `1.${topMove.san} score` : "top move score"}</span>
+            </div>
+          </div>
           <section className="qo-card qo-treecard">
             <div className="qo-cardhead">
               <div className="qo-eyebrow">
@@ -1326,6 +1374,7 @@ function OpeningsPage({ onSection }) {
               <span>Circle size = games played</span>
             </div>
           </section>
+          </div>
 
           <aside className="qo-side">
             <section className="qo-card">
@@ -1344,16 +1393,15 @@ function OpeningsPage({ onSection }) {
                       </div>
                     </div>
 
-                    <div className="qo-board qo-board--tree">
-                      <Board
-                        fen={fenForPath(path)}
-                        flipped={color === "b"}
-                        showCoords={false}
-                      />
-                    </div>
                   </div>
 
-                  <div className="qo-stats">
+                  <LineBoard
+                    key={`${color}-${path.join(" ")}`}
+                    path={path}
+                    flipped={color === "b"}
+                  />
+
+                  <div className="qo-stats" key={path.join(" ")}>
                     <Ring
                       value={selectedNode.games}
                       percent={(selectedNode.games / Math.max(root.games, 1)) * 100}
@@ -1413,11 +1461,11 @@ function OpeningsPage({ onSection }) {
                 </p>
               ) : (
                 <ul className="qo-gaps">
-                  {gaps.map(({ path: p, node: n }) => {
+                  {gaps.map(({ path: p, node: n }, index) => {
                     const gapExit = nodeStats(n, data.records).exit;
 
                     return (
-                      <li key={p.join(" ")}>
+                      <li key={p.join(" ")} style={{ "--i": index }}>
                         <button
                           className="qo-gap"
                           onClick={() => setPicked(p)}
@@ -1429,11 +1477,12 @@ function OpeningsPage({ onSection }) {
                           </span>
 
                           <span className="qo-meta">
-                            {pct(n.score)} ·{" "}
                             {gapExit
                               ? `leaves book at move ${gapExit.move}`
                               : plural(n.games)}
                           </span>
+
+                          <b className="ox-gap-score">{pct(n.score)}</b>
                         </button>
                       </li>
                     );
@@ -1455,7 +1504,7 @@ export default function Openings() {
   const [section, setSection] = useState("");
 
   return (
-    <div className="qs-shell">
+    <div className="qs-shell ox-root">
       <OpeningsSidebar
         active={section}
         onSelect={(id) =>

@@ -1,0 +1,315 @@
+@import url("https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap");
+/* =====================================================================
+   OPENINGS REDESIGN: Review.css wala theme.
+   Ye Openings.jsx mein sabse last import hoti hai.
+   Prefix ".qv-main .qs-shell.ox-root" purani Openings CSS se zyada strong hai.
+   ===================================================================== */
+
+/* ---------- 0. Tokens + page ---------- */
+.qv-main .qs-shell.ox-root {
+  --card: #0f1614; --inset: #131c18; --line: #1d2723; --line-2: #2a3832;
+  --ink: #d6dfda; --mut: #93a29b; --faint: #66756e; --strong: #f2f6f3;
+  --gold: #e0b04e; --gold-ink: #1b1405; --good: #7fb59a; --bad: #d9705a; --teal: #5fc4b8;
+  --serif: Fraunces, Georgia, serif; --sans: Inter, system-ui, sans-serif;
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  /* purane variables bhi isi palette par */
+  --accent: var(--gold); --accent-ink: var(--gold-ink); --accent-soft: rgba(224,176,78,.12);
+  --text: var(--ink); --muted: var(--mut); --surface: var(--card); --surface-2: var(--inset); --surface-3: var(--inset);
+  --border: var(--line); --border-strong: var(--line-2);
+  --cq-bg: #0b100e; --cq-card: var(--card); --cq-line: var(--line); --cq-line-2: var(--line-2);
+  --cq-text: var(--ink); --cq-muted: var(--mut); --cq-faint: var(--faint); --cq-strong: var(--strong);
+  --cq-gold: var(--gold); --cq-gold-ink: var(--gold-ink); --cq-sans: var(--sans); --cq-serif: var(--serif);
+  display: block; width: 100%; max-width: 1560px; margin: 0 auto; box-sizing: border-box;
+  padding: 24px clamp(14px, 3.4vw, 48px) 72px;
+  color: var(--ink); font-family: var(--sans);
+}
+.qv-main:has(.ox-root) { background: #0b100e !important; }
+.qv-main:has(.ox-root)::before, .qv-main:has(.ox-root)::after { display: none !important; }
+.qv-main .qs-shell.ox-root *, .qv-main .qs-shell.ox-root *::before, .qv-main .qs-shell.ox-root *::after { box-sizing: border-box; }
+.qv-main .qs-shell.ox-root .qs-main { padding: 0; min-width: 0; }
+.qv-main .qs-shell.ox-root .qo-page { max-width: none; margin: 0; padding: 0 !important; background: transparent !important; }
+
+/* ---------- 1. Sidebar -> upar tabs ---------- */
+.qv-main .qs-shell.ox-root .qs-side {
+  position: static; display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px;
+  width: auto; height: auto; min-height: 0; margin: 0 0 28px; padding: 0 !important; overflow: visible;
+  background: none !important; border: 0 !important; border-bottom: 1px solid var(--line) !important; border-radius: 0 !important; box-shadow: none !important;
+  animation: ox-rise .6s var(--ease) backwards;
+}
+.qv-main .qs-shell.ox-root .qs-menu { display: flex; flex-direction: row; gap: 28px; max-width: 100%; margin: 0; padding: 0; overflow-x: auto; list-style: none; }
+.qv-main .qs-shell.ox-root .qs-item {
+  position: relative; display: flex; align-items: center; gap: 8px; width: auto; height: 46px; min-height: 0; margin: 0; padding: 0; white-space: nowrap;
+  font: 500 13.5px/1 var(--sans); color: var(--mut) !important; cursor: pointer;
+  background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; transform: none !important;
+}
+.qv-main .qs-shell.ox-root .qs-item::after { content: ""; display: block; position: absolute; inset: auto 0 0; width: auto; height: 2px; background: var(--gold); transform: scaleX(0); transform-origin: left; transition: transform .3s var(--ease); }
+.qv-main .qs-shell.ox-root .qs-item:hover { color: var(--strong) !important; }
+.qv-main .qs-shell.ox-root .qs-item.is-on { font-weight: 600; color: var(--strong) !important; }
+.qv-main .qs-shell.ox-root .qs-item.is-on::after { transform: scaleX(1); }
+.qv-main .qs-shell.ox-root .qs-item .qs-icon { display: none !important; }
+.qv-main .qs-shell.ox-root .qs-mile { display: flex; flex-direction: row; align-items: center; gap: 12px; width: auto; margin: 0 0 8px; padding: 8px 14px !important; background: var(--card) !important; border: 1px solid var(--line) !important; border-radius: 12px !important; box-shadow: none !important; }
+.qv-main .qs-shell.ox-root .qs-cup { display: none !important; }
+.qv-main .qs-shell.ox-root .qs-mile-title { margin: 0; font-size: 12.5px; font-weight: 600; color: var(--strong); }
+.qv-main .qs-shell.ox-root .qs-mile-sub { margin: 0; font-size: 12px; color: var(--mut); }
+.qv-main .qs-shell.ox-root .qs-bar { width: 90px; height: 5px; margin: 0; overflow: hidden; background: var(--inset) !important; border-radius: 4px; }
+.qv-main .qs-shell.ox-root .qs-bar span { display: block; height: 100%; background: var(--gold) !important; }
+
+/* ---------- 2. Headings ---------- */
+.qv-main .qs-shell.ox-root .qs-head { display: block; min-height: 0; margin: 0 0 22px; padding: 0 !important; overflow: visible; background: none !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
+.qv-main .qs-shell.ox-root .qs-head::before, .qv-main .qs-shell.ox-root .qs-head::after { display: none !important; }
+.qv-main .qs-shell.ox-root .qs-head-eyebrow { font: 600 12.5px/1.2 var(--sans); letter-spacing: 0; text-transform: none; color: var(--gold) !important; }
+.qv-main .qs-shell.ox-root .qs-head h2 { margin: 6px 0 0; font: 600 clamp(30px, 3vw, 40px)/1.1 var(--serif); letter-spacing: -.015em; color: var(--strong); animation: ox-blur .85s var(--ease) .08s backwards; }
+.qv-main .qs-shell.ox-root .qs-head h2 span { color: var(--strong) !important; background: none; -webkit-text-fill-color: currentColor; }
+.qv-main .qs-shell.ox-root .qs-head p { max-width: 640px; margin: 8px 0 0; font-size: 14px; line-height: 1.6; color: var(--mut); }
+
+/* ---------- 3. Cards ---------- */
+.qv-main .qs-shell.ox-root .qo-card,
+.qv-main .qs-shell.ox-root .qo-study-info,
+.qv-main .qs-shell.ox-root .qo-practice-options,
+.qv-main .qs-shell.ox-root .qo-opening-card,
+.qv-main .qs-shell.ox-root .qo-repertoire-count {
+  position: relative; min-width: 0; padding: 20px 22px !important;
+  background: var(--card) !important; border: 1px solid var(--line) !important; border-radius: 16px !important; box-shadow: none !important; backdrop-filter: none !important;
+  transition: border-color .25s ease, transform .25s ease;
+  animation: ox-rise .65s var(--ease) backwards;
+}
+.qv-main .qs-shell.ox-root .qo-card::before, .qv-main .qs-shell.ox-root .qo-card::after { display: none !important; }
+.qv-main .qs-shell.ox-root .qo-card:hover, .qv-main .qs-shell.ox-root .qo-opening-card:hover { border-color: rgba(224,176,78,.28) !important; }
+.qv-main .qs-shell.ox-root .qo-card--hl { border-color: var(--gold) !important; }
+.qv-main .qs-shell.ox-root .qo-eyebrow { font: 600 12.5px/1.2 var(--sans); letter-spacing: 0; text-transform: none; color: var(--mut) !important; }
+.qv-main .qs-shell.ox-root .qo-note, .qv-main .qs-shell.ox-root .qo-meta { font-size: 13px; line-height: 1.6; color: var(--mut); }
+.qv-main .qs-shell.ox-root .qo-workspace { margin: 0; padding: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; }
+
+/* ---------- 4. Tree page layout ---------- */
+.qv-main .qs-shell.ox-root .qo-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 380px); gap: 24px; align-items: start; margin: 0; }
+.qv-main .qs-shell.ox-root .ox-main { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.qv-main .qs-shell.ox-root .qo-side { position: static; display: flex; flex-direction: column; gap: 16px; min-width: 0; margin: 0; }
+.qv-main .qs-shell.ox-root .qo-side > * { margin: 0; }
+.qv-main .qs-shell.ox-root .qo-side > .qo-card:nth-child(1) { animation-delay: .18s; }
+.qv-main .qs-shell.ox-root .qo-side > .qo-card:nth-child(2) { animation-delay: .26s; }
+
+.qv-main .qs-shell.ox-root .ox-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 16px 8px; text-align: center; background: var(--card); border: 1px solid var(--line); border-radius: 16px; }
+.qv-main .qs-shell.ox-root .ox-stats > div { border-left: 1px solid var(--line); animation: ox-blur .7s var(--ease) backwards; }
+.qv-main .qs-shell.ox-root .ox-stats > div:first-child { border-left: 0; }
+.qv-main .qs-shell.ox-root .ox-stats > div:nth-child(2) { animation-delay: .08s; }
+.qv-main .qs-shell.ox-root .ox-stats > div:nth-child(3) { animation-delay: .16s; }
+.qv-main .qs-shell.ox-root .ox-stats > div:nth-child(4) { animation-delay: .24s; }
+.qv-main .qs-shell.ox-root .ox-stats strong { display: block; font: 600 22px/1.15 var(--sans); font-variant-numeric: tabular-nums; color: var(--strong); }
+.qv-main .qs-shell.ox-root .ox-stats strong.is-gold { color: var(--gold); }
+.qv-main .qs-shell.ox-root .ox-stats strong.is-bad { color: var(--bad); }
+.qv-main .qs-shell.ox-root .ox-stats strong.is-good { color: var(--good); }
+.qv-main .qs-shell.ox-root .ox-stats span { font-size: 12px; color: var(--mut); }
+
+/* ---------- 5. Tabs (As White / As Black) ---------- */
+.qv-main .qs-shell.ox-root .qo-tabs { display: flex; gap: 8px; padding: 0; background: none; border: 0; }
+.qv-main .qs-shell.ox-root .qo-tab { min-height: 40px; padding: 0 16px; font: 600 13px/1 var(--sans); color: var(--ink) !important; background: transparent !important; border: 1px solid var(--line-2) !important; border-radius: 10px !important; box-shadow: none !important; cursor: pointer; transition: background .25s, color .25s, border-color .25s; }
+.qv-main .qs-shell.ox-root .qo-tab.is-active { color: var(--gold-ink) !important; background: var(--gold) !important; border-color: var(--gold) !important; }
+.qv-main .qs-shell.ox-root .qo-tab.is-active .qo-n { opacity: .75; }
+
+/* ---------- 6. Tree ---------- */
+.qv-main .qs-shell.ox-root .qo-treewrap { margin: 14px 0 0; overflow-x: auto; background: none !important; border: 0 !important; border-top: 1px solid var(--line) !important; border-radius: 0 !important; box-shadow: none !important; scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; }
+.qv-main .qs-shell.ox-root .qo-svg { filter: none !important; max-height: none; }
+.qv-main .qs-shell.ox-root .qo-svg .qo-edge { fill: none; stroke: var(--faint); stroke-linecap: round; opacity: .4; stroke-dasharray: 1; animation: ox-draw .7s ease backwards; animation-delay: calc(var(--d) * .14s); transition: opacity .3s; }
+.qv-main .qs-shell.ox-root .qo-svg .qo-edge--good { stroke: var(--good); }
+.qv-main .qs-shell.ox-root .qo-svg .qo-edge--mid { stroke: var(--gold); }
+.qv-main .qs-shell.ox-root .qo-svg .qo-edge--bad { stroke: var(--bad); }
+.qv-main .qs-shell.ox-root .qo-svg .qo-edge.is-path { opacity: 1; filter: drop-shadow(0 0 5px rgba(224,176,78,.5)); }
+.qv-main .qs-shell.ox-root .ox-flow { fill: none; stroke: #ffe3a3; stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 2 10; pointer-events: none; animation: ox-flow .9s linear infinite, ox-fade .4s ease .6s backwards; }
+
+.qv-main .qs-shell.ox-root .qo-svg .qo-tn { cursor: pointer; outline: none; }
+.qv-main .qs-shell.ox-root .qo-svg .qo-c { --c: var(--faint); fill: var(--c); fill-opacity: .22; stroke: var(--c); stroke-width: 2; opacity: 1; filter: none; transform-box: fill-box; transform-origin: center; animation: ox-pop .5s var(--ease) backwards; animation-delay: calc(var(--d) * .14s + .15s); transition: transform .2s, fill-opacity .25s; }
+.qv-main .qs-shell.ox-root .qo-svg .qo-c--good { --c: var(--good); }
+.qv-main .qs-shell.ox-root .qo-svg .qo-c--mid { --c: var(--gold); }
+.qv-main .qs-shell.ox-root .qo-svg .qo-c--bad { --c: var(--bad); }
+.qv-main .qs-shell.ox-root .qo-svg .qo-tn:hover .qo-c { transform: scale(1.14); fill-opacity: .55; }
+.qv-main .qs-shell.ox-root .qo-svg .qo-tn.is-on .qo-c { fill-opacity: .85; filter: drop-shadow(0 0 9px var(--c)); }
+.qv-main .qs-shell.ox-root .qo-svg .qo-tn:focus-visible .qo-c { stroke: #fff; stroke-width: 3; }
+.qv-main .qs-shell.ox-root .qo-svg .qo-halo { display: block !important; fill: none; stroke: var(--gold); stroke-width: 1.5; stroke-dasharray: 6 6; opacity: 1; transform-box: fill-box; transform-origin: center; animation: ox-spin 10s linear infinite; }
+.qv-main .qs-shell.ox-root .qo-svg text { paint-order: stroke; stroke: var(--card); stroke-width: 4px; stroke-linejoin: round; pointer-events: none; }
+.qv-main .qs-shell.ox-root .qo-svg .qo-t1 { fill: var(--strong); font: 600 12px var(--sans); }
+.qv-main .qs-shell.ox-root .qo-svg .qo-t2 { fill: var(--mut) !important; font: 400 10.5px var(--sans); }
+
+.qv-main .qs-shell.ox-root .qo-legend { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 20px; margin: 0; padding: 14px 0 0; font-size: 12px; color: var(--mut); background: none; border: 0; border-top: 1px solid var(--line); border-radius: 0; }
+.qv-main .qs-shell.ox-root .qo-dot { width: 9px; height: 9px; margin-right: 7px; background: var(--faint); box-shadow: none; }
+.qv-main .qs-shell.ox-root .qo-dot--good { background: var(--good); }
+.qv-main .qs-shell.ox-root .qo-dot--mid { background: var(--gold); }
+.qv-main .qs-shell.ox-root .qo-dot--bad { background: var(--bad); }
+
+/* ---------- 7. Selected line ---------- */
+.qv-main .qs-shell.ox-root .qo-sel { display: block; margin: 12px 0 0; }
+.qv-main .qs-shell.ox-root .qo-name { margin: 0; font: 600 24px/1.25 var(--serif); letter-spacing: -.01em; color: var(--strong); animation: ox-slide .4s var(--ease) backwards; }
+.qv-main .qs-shell.ox-root .qo-line { margin-top: 8px; font: 500 12.5px/1.6 ui-monospace, Menlo, monospace; color: var(--mut); overflow-wrap: anywhere; }
+.qv-main .qs-shell.ox-root .ox-board { width: 100%; max-width: 320px; margin: 16px auto 0; overflow: hidden; border-radius: 6px; box-shadow: 0 14px 34px rgba(0,0,0,.45), 0 0 0 1px var(--line-2); }
+.qv-main .qs-shell.ox-root .ox-board .qb-board { width: 100%; }
+.qv-main .qs-shell.ox-root .ox-replay { display: flex; align-items: center; justify-content: space-between; max-width: 320px; margin: 12px auto 0; font-size: 12px; color: var(--mut); font-variant-numeric: tabular-nums; }
+
+.qv-main .qs-shell.ox-root .qo-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 18px 0; padding: 16px 0; border: 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.qv-main .qs-shell.ox-root .qo-stats > .qo-ring { display: grid; grid-template-columns: 1fr; justify-items: center; gap: 0; min-width: 0; padding: 0; background: none !important; border: 0; }
+/* number ring ke beech mein */
+.qv-main .qs-shell.ox-root .qo-stats .qo-ring > svg { grid-area: 1 / 1; width: 78px; height: 78px; margin: 0; overflow: visible; }
+.qv-main .qs-shell.ox-root .qo-stats .qo-ring > strong { grid-area: 1 / 1; align-self: center; font: 600 17px/1 var(--sans); color: var(--strong); font-variant-numeric: tabular-nums; }
+.qv-main .qs-shell.ox-root .qo-stats .qo-ring > span { margin-top: 8px; font-size: 12px; color: var(--mut); }
+.qv-main .qs-shell.ox-root .qo-stats .qo-ring circle { fill: none !important; stroke-width: 5; }
+.qv-main .qs-shell.ox-root .qo-stats .qo-ring-bg { stroke: var(--inset); }
+.qv-main .qs-shell.ox-root .qo-stats .qo-ring-fg { stroke: var(--faint); stroke-linecap: round; transform: rotate(-90deg); transform-origin: 26px 26px; animation: ox-ring 1.2s ease .2s backwards; }
+.qv-main .qs-shell.ox-root .qo-stats .qo-ring:first-child .qo-ring-fg { stroke: var(--teal); }
+.qv-main .qs-shell.ox-root .qo-stats .qo-ring--good:not(:first-child) .qo-ring-fg { stroke: var(--good); }
+.qv-main .qs-shell.ox-root .qo-stats .qo-ring--mid .qo-ring-fg { stroke: var(--gold); }
+.qv-main .qs-shell.ox-root .qo-stats .qo-ring--bad .qo-ring-fg { stroke: var(--bad); }
+.qv-main .qs-shell.ox-root .qo-prep { margin: 0 0 16px; padding: 11px 14px !important; font-size: 13.5px; line-height: 1.55; color: var(--ink); background: var(--inset) !important; border: 0 !important; border-left: 3px solid var(--gold) !important; border-radius: 8px; animation: ox-slide .45s var(--ease) .15s backwards; }
+
+/* ---------- 8. Buttons ---------- */
+.qv-main .qs-shell.ox-root .qo-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; }
+.qv-main .qs-shell.ox-root .qo-actions .qo-btn { flex: 1 1 130px; }
+.qv-main .qs-shell.ox-root .qo-btn { position: relative; overflow: hidden; min-height: 42px; padding: 0 16px; font: 600 13px/1 var(--sans); color: var(--ink) !important; background: transparent !important; border: 1px solid var(--line-2) !important; border-radius: 10px !important; box-shadow: none !important; cursor: pointer; transition: color .16s, border-color .16s, transform .15s, filter .16s; }
+.qv-main .qs-shell.ox-root .qo-btn:hover:not(:disabled) { color: var(--gold) !important; border-color: var(--gold) !important; transform: translateY(-1px); }
+.qv-main .qs-shell.ox-root .qo-btn:active:not(:disabled) { transform: scale(.96); }
+.qv-main .qs-shell.ox-root .qo-btn:disabled { opacity: .4; cursor: default; }
+.qv-main .qs-shell.ox-root .qo-btn--primary, .qv-main .qs-shell.ox-root .qo-btn--primary:hover:not(:disabled) { color: var(--gold-ink) !important; background: var(--gold) !important; border-color: var(--gold) !important; }
+.qv-main .qs-shell.ox-root .qo-btn--primary::after { content: ""; position: absolute; top: 0; left: -60%; width: 40%; height: 100%; background: linear-gradient(100deg, transparent, rgba(255,255,255,.4), transparent); transform: skewX(-20deg); }
+.qv-main .qs-shell.ox-root .qo-btn--primary:hover:not(:disabled)::after { left: 130%; transition: left .6s; }
+
+/* ---------- 9. Gaps ---------- */
+.qv-main .qs-shell.ox-root .qo-gaps { display: block; margin: 12px 0 0; padding: 0; list-style: none; }
+.qv-main .qs-shell.ox-root .qo-gaps li { animation: ox-slide .5s var(--ease) backwards; animation-delay: calc(.5s + var(--i, 0) * 80ms); }
+.qv-main .qs-shell.ox-root .qo-gap { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 2px 12px; width: 100%; padding: 12px 0; text-align: left; color: var(--ink); background: transparent !important; border: 0 !important; border-top: 1px solid var(--line) !important; border-radius: 0 !important; cursor: pointer; }
+.qv-main .qs-shell.ox-root .qo-gap:hover { background: rgba(217,112,90,.07) !important; }
+.qv-main .qs-shell.ox-root .qo-gap .qo-dot { grid-row: span 2; margin: 0 2px; animation: ox-pulse 1.7s infinite; }
+.qv-main .qs-shell.ox-root .qo-gap-name { grid-column: 2; font-size: 13.5px; font-weight: 600; color: var(--strong); white-space: normal; }
+.qv-main .qs-shell.ox-root .qo-gap .qo-meta { grid-column: 2; grid-row: 2; padding: 0; font-size: 12px; white-space: normal; }
+.qv-main .qs-shell.ox-root .ox-gap-score { grid-column: 3; grid-row: 1 / span 2; color: var(--bad); font-size: 15px; }
+
+/* ---------- 10. Study / Practice / Repertoire ---------- */
+.qv-main .qs-shell.ox-root .qo-panel-content { padding: 0; }
+.qv-main .qs-shell.ox-root .qo-study-top h3, .qv-main .qs-shell.ox-root .qo-practice-head h3, .qv-main .qs-shell.ox-root .qo-repertoire-summary h3, .qv-main .qs-shell.ox-root .qo-practice-options h3, .qv-main .qs-shell.ox-root .qo-opening-card h3, .qv-main .qs-shell.ox-root .qo-empty h3 { font-family: var(--serif); font-weight: 600; color: var(--strong); }
+.qv-main .qs-shell.ox-root .qo-study-layout, .qv-main .qs-shell.ox-root .qo-practice-layout { display: grid; grid-template-columns: minmax(0, 560px) minmax(0, 1fr); gap: 24px; align-items: start; }
+.qv-main .qs-shell.ox-root .qo-study-board, .qv-main .qs-shell.ox-root .qo-practice-board { max-width: 560px; padding: 18px; background: var(--card) !important; border: 1px solid var(--line) !important; border-radius: 16px !important; animation: ox-rise .65s var(--ease) backwards; }
+.qv-main .qs-shell.ox-root .qo-study-board .qb-board, .qv-main .qs-shell.ox-root .qo-practice-board .qb-board { overflow: hidden; border-radius: 6px; box-shadow: 0 14px 34px rgba(0,0,0,.45), 0 0 0 1px var(--line-2); }
+.qv-main .qs-shell.ox-root .qo-study-top select, .qv-main .qs-shell.ox-root .qo-practice-head select { min-height: 42px; color: var(--strong); background: var(--card) !important; border: 1px solid var(--line-2) !important; border-radius: 10px !important; }
+.qv-main .qs-shell.ox-root .qo-mini-tag { color: var(--gold); background: rgba(224,176,78,.1) !important; border: 1px solid rgba(224,176,78,.35) !important; border-radius: 999px !important; animation: ox-pop .5s var(--ease) backwards; }
+.qv-main .qs-shell.ox-root .qo-move-row button { color: var(--ink); border-radius: 8px; }
+.qv-main .qs-shell.ox-root .qo-move-row button:hover, .qv-main .qs-shell.ox-root .qo-move-row button.is-current { color: var(--strong); background: rgba(224,176,78,.12) !important; border-color: transparent; box-shadow: inset 2px 0 0 var(--gold); }
+.qv-main .qs-shell.ox-root .qo-lesson-note, .qv-main .qs-shell.ox-root .qo-study-tip { padding: 12px 14px !important; background: var(--inset) !important; border: 0 !important; border-radius: 10px !important; }
+.qv-main .qs-shell.ox-root .qo-answer { color: var(--strong); background: var(--inset) !important; border: 1px solid var(--line-2) !important; border-radius: 10px !important; transition: border-color .16s, transform .15s; }
+.qv-main .qs-shell.ox-root .qo-answer:hover:not(:disabled) { border-color: var(--gold) !important; transform: translateY(-2px); }
+.qv-main .qs-shell.ox-root .qo-answer.is-correct { color: var(--good); background: rgba(127,181,154,.14) !important; border-color: var(--good) !important; opacity: 1; animation: ox-flash 1s ease-out; }
+.qv-main .qs-shell.ox-root .qo-answer-feedback { border-radius: 10px !important; animation: ox-slide .4s var(--ease) backwards; }
+.qv-main .qs-shell.ox-root .qo-answer-feedback.is-correct { color: var(--good); background: rgba(127,181,154,.12) !important; }
+.qv-main .qs-shell.ox-root .qo-answer-feedback.is-wrong { color: var(--bad); background: rgba(217,112,90,.12) !important; }
+.qv-main .qs-shell.ox-root .qo-text-btn { color: var(--gold) !important; background: none !important; border: 0 !important; }
+.qv-main .qs-shell.ox-root .qo-opening-card:hover { transform: translateY(-3px); }
+.qv-main .qs-shell.ox-root .qo-save-icon { color: var(--mut); background: var(--inset); border-color: var(--line-2); }
+.qv-main .qs-shell.ox-root .qo-save-icon.is-saved { color: var(--gold); border-color: var(--gold); }
+.qv-main .qs-shell.ox-root .qo-empty { padding: 36px 20px !important; background: var(--card) !important; border: 1px dashed var(--line-2) !important; border-radius: 16px !important; }
+
+.qv-main .qs-shell.ox-root button:focus-visible, .qv-main .qs-shell.ox-root select:focus-visible, .qv-main .qs-shell.ox-root input:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+
+/* ---------- 11. Animations ---------- */
+@keyframes ox-rise  { from { opacity: 0; transform: translateY(18px); } }
+@keyframes ox-slide { from { opacity: 0; transform: translateX(-14px); } }
+@keyframes ox-blur  { from { opacity: 0; filter: blur(8px); transform: translateY(10px); } }
+@keyframes ox-pop   { from { opacity: 0; transform: scale(.4); } 60% { transform: scale(1.14); } }
+@keyframes ox-fade  { from { opacity: 0; } }
+@keyframes ox-draw  { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes ox-flow  { to { stroke-dashoffset: -24; } }
+@keyframes ox-spin  { to { transform: rotate(360deg); } }
+@keyframes ox-ring  { from { stroke-dasharray: 0 138.2; } }
+@keyframes ox-pulse { 0% { box-shadow: 0 0 0 0 rgba(217,112,90,.6); } 100% { box-shadow: 0 0 0 9px rgba(217,112,90,0); } }
+@keyframes ox-flash { 0% { box-shadow: 0 0 0 0 rgba(127,181,154,.5); } 100% { box-shadow: 0 0 0 16px rgba(127,181,154,0); } }
+
+/* ---------- 12. Responsive ---------- */
+@media (max-width: 1100px) {
+  .qv-main .qs-shell.ox-root .qo-layout, .qv-main .qs-shell.ox-root .qo-study-layout, .qv-main .qs-shell.ox-root .qo-practice-layout { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 700px) {
+  .qv-main .qs-shell.ox-root .qs-menu { gap: 20px; }
+  .qv-main .qs-shell.ox-root .qs-mile { display: none; }
+  .qv-main .qs-shell.ox-root .ox-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 14px; }
+  .qv-main .qs-shell.ox-root .ox-stats > div:nth-child(3) { border-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .qv-main .qs-shell.ox-root *, .qv-main .qs-shell.ox-root *::before, .qv-main .qs-shell.ox-root *::after { animation: none !important; transition: none !important; }
+}
+
+/* =====================================================================
+   13. EXPLORE · PRACTICE · STUDY · MIDDLEGAME LAB · PROGRESS
+   Sirf rang, boxes, type aur animation. Layout unki apni CSS ka hi hai.
+   ===================================================================== */
+.qv-main .qs-shell.ox-root { --font-sans: var(--sans); --surface-1: var(--inset); --bad: #d9705a; }
+
+/* ---------- Cards ---------- */
+.qv-main .qs-shell.ox-root :is(.qx-card, .qm-card, .qm-lesson, .qa-card, .qs-card, .ql-top, .ql-side, .ql-bar, .ql-empty, .ql-card, .ld-card, .ld-tip, .ld-panel, .lp-tile, .qa-pcard, .qa-setup-card, .qa-resume) {
+  background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: none;
+}
+.qv-main .qs-shell.ox-root :is(.qx-card, .qm-card, .qm-lesson, .qa-card, .qs-card, .ql-card, .ld-card, .qa-pcard, .lp-tile) {
+  transition: border-color .25s ease, transform .25s ease, box-shadow .25s ease;
+  animation: ox-rise .6s var(--ease) backwards;
+}
+.qv-main .qs-shell.ox-root .qa-match .qa-card { background: var(--card); }
+.qv-main .qs-shell.ox-root :is(.qx-card, .qm-card, .qa-card, .qs-card):hover { border-color: rgba(224,176,78,.28); }
+.qv-main .qs-shell.ox-root :is(.ql-card, .ld-card, .qm-lesson, .qa-pcard):hover { border-color: rgba(224,176,78,.45); transform: translateY(-3px); box-shadow: 0 14px 30px -18px rgba(0,0,0,.8); }
+.qv-main .qs-shell.ox-root :is(.ql-card, .ld-card, .qm-lesson, .qa-pcard):nth-child(2) { animation-delay: .07s; }
+.qv-main .qs-shell.ox-root :is(.ql-card, .ld-card, .qm-lesson, .qa-pcard):nth-child(3) { animation-delay: .14s; }
+.qv-main .qs-shell.ox-root :is(.ql-card, .ld-card, .qm-lesson, .qa-pcard):nth-child(n+4) { animation-delay: .21s; }
+.qv-main .qs-shell.ox-root :is(.qs-locked, .qs-banner, .qa-banner) { border-style: dashed; }
+.qv-main .qs-shell.ox-root .qa-resume { border-color: rgba(224,176,78,.5); }
+
+/* ---------- Headings ---------- */
+.qv-main .qs-shell.ox-root :is(.qx-top h2, .qx-info-head h3, .qm-top h3, .qm-card h4, .qm-lesson h4, .qa-top h3, .qa-card h4, .qs-run-top h3, .ld-panel h3, .ql-card h3, .ql-card h4, .ld-card h3, .ld-card h4, .qa-pcard h4) {
+  font-family: var(--serif); font-weight: 600; letter-spacing: -.01em; color: var(--strong);
+}
+
+/* ---------- Chips + filters + tabs ---------- */
+.qv-main .qs-shell.ox-root :is(.qx-chip, .qm-filter, .qm-chip, .qa-chip, .qs-choice, .ld-chip, .ql-tab, .ql-opt, .qm-tab) {
+  box-shadow: none; transition: color .16s, border-color .16s, background .16s, transform .15s;
+}
+.qv-main .qs-shell.ox-root :is(button.qx-chip, .qm-filter, .qs-choice, .ld-chip, .ql-tab, .qm-tab):hover { color: var(--strong); transform: translateY(-1px); }
+.qv-main .qs-shell.ox-root :is(.qx-chip.is-current, .qm-filter.is-on, .qs-choice.is-on, .ql-opt.is-on, .ql-tab.is-on, .qm-tab.is-on, .qs-tab.is-on) {
+  color: var(--strong); background: rgba(224,176,78,.14); border-color: var(--gold); box-shadow: none;
+}
+.qv-main .qs-shell.ox-root :is(.ld-chip.is-on, .ld-pager button.is-on, .qa-open.is-on) { color: var(--gold-ink); background: var(--gold); border-color: var(--gold); box-shadow: none; }
+.qv-main .qs-shell.ox-root .ld-chip.is-on b { color: var(--gold-ink); }
+.qv-main .qs-shell.ox-root .qm-tabs { background: var(--card); border-color: var(--line); }
+.qv-main .qs-shell.ox-root .ql-group-title { font-family: var(--sans); letter-spacing: 0; text-transform: none; font-size: 12.5px; }
+
+/* ---------- Buttons ---------- */
+.qv-main .qs-shell.ox-root :is(.ql-btn-primary, .ld-learn, .ld-play, .qa-go) {
+  position: relative; overflow: hidden; color: var(--gold-ink); background: var(--gold); border: 1px solid var(--gold); border-radius: 10px; box-shadow: 0 8px 22px -10px rgba(224,176,78,.5); transition: filter .16s, transform .15s;
+}
+.qv-main .qs-shell.ox-root :is(.ql-btn-primary, .ld-learn, .ld-play, .qa-go):hover:not(:disabled) { filter: brightness(1.07); transform: translateY(-1px); }
+.qv-main .qs-shell.ox-root :is(.ql-btn-primary, .ld-learn, .qa-go)::after { content: ""; position: absolute; top: 0; left: -60%; width: 40%; height: 100%; background: linear-gradient(100deg, transparent, rgba(255,255,255,.4), transparent); transform: skewX(-20deg); }
+.qv-main .qs-shell.ox-root :is(.ql-btn-primary, .ld-learn, .qa-go):hover::after { left: 130%; transition: left .6s; }
+.qv-main .qs-shell.ox-root :is(.ql-btn-ghost, .qa-ghost, .ld-save) { color: var(--ink); background: transparent; border: 1px solid var(--line-2); border-radius: 10px; }
+.qv-main .qs-shell.ox-root :is(.ql-btn-ghost, .qa-ghost, .ld-save):hover:not(:disabled) { color: var(--gold); border-color: var(--gold); }
+.qv-main .qs-shell.ox-root .ld-save.is-on { color: var(--gold); border-color: var(--gold); background: rgba(224,176,78,.1); }
+.qv-main .qs-shell.ox-root :is(.ql-btn, .qa-go, .qa-ghost, .ld-learn):active:not(:disabled) { transform: scale(.96); }
+
+/* ---------- Boards ---------- */
+.qv-main .qs-shell.ox-root :is(.qx-board, .qm-board, .qa-board, .qs-board) .qb-board { overflow: hidden; border-radius: 6px; box-shadow: 0 14px 34px rgba(0,0,0,.45), 0 0 0 1px var(--line-2); }
+
+/* ---------- Inputs ---------- */
+.qv-main .qs-shell.ox-root :is(.ql-search, .qa-setup select, .qs-text) { color: var(--strong); background: var(--inset); border: 1px solid var(--line-2); border-radius: 10px; }
+.qv-main .qs-shell.ox-root :is(.ql-search, .qa-setup select, .qs-text):focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(224,176,78,.14); }
+
+/* ---------- Status rang ---------- */
+.qv-main .qs-shell.ox-root :is(.ql-beginner) { color: var(--good); background: rgba(127,181,154,.14); border-color: rgba(127,181,154,.4); }
+.qv-main .qs-shell.ox-root :is(.ql-intermediate, .qa-diff) { color: var(--gold); background: rgba(224,176,78,.12); border-color: rgba(224,176,78,.4); }
+.qv-main .qs-shell.ox-root .ql-expert { color: var(--bad); background: rgba(217,112,90,.14); border-color: rgba(217,112,90,.4); }
+.qv-main .qs-shell.ox-root :is(.qm-done-badge, .ld-done, .qa-counts .is-great, .qa-tag.is-great, .qa-engine.is-ready) { color: var(--good); }
+.qv-main .qs-shell.ox-root :is(.qa-dot.is-good, .qa-engine.is-ready i) { background: var(--good); box-shadow: none; }
+.qv-main .qs-shell.ox-root :is(.qa-dot.is-bad, .qa-engine.is-off i) { background: var(--bad); }
+.qv-main .qs-shell.ox-root :is(.qx-option.is-main, .qm-reason.is-user) { border-color: var(--good); background: rgba(127,181,154,.13); }
+.qv-main .qs-shell.ox-root :is(.qx-option.is-bad, .qm-wrong, .qa-banner.is-bad) { border-color: var(--bad); background: rgba(217,112,90,.12); }
+.qv-main .qs-shell.ox-root .qs-results li.is-reasonable { border-left-color: var(--good); }
+.qv-main .qs-shell.ox-root :is(.qm-dot.is-done, .qs-steps li.is-active span) { background: var(--gold); }
+
+/* ---------- Lab hero ---------- */
+.qv-main .qs-shell.ox-root .ld-hero { background: linear-gradient(110deg, #0f1614 0%, #121d18 60%, #17241d 100%); border-color: var(--line); border-radius: 16px; animation: ox-rise .65s var(--ease) backwards; }
+.qv-main .qs-shell.ox-root .ld-hero-glow { background: radial-gradient(40% 70% at 84% 40%, rgba(224,176,78,.22), transparent 70%), radial-gradient(30% 50% at 70% 85%, rgba(95,196,184,.16), transparent 70%); }
+.qv-main .qs-shell.ox-root .ld-hero h2 { font-family: var(--serif); font-weight: 600; color: var(--strong); animation: ox-blur .85s var(--ease) .1s backwards; }
+.qv-main .qs-shell.ox-root .ld-hero h2 span { color: var(--gold); }
+.qv-main .qs-shell.ox-root .ld-mode.is-on { color: var(--gold-ink); background: var(--gold); border-color: var(--gold); box-shadow: none; }
+.qv-main .qs-shell.ox-root .ld-back:hover { border-color: var(--gold); }
+
+/* Library ke chhote board: brown ki jagah sage (baaki boards jaisa) */
+.qv-main .qs-shell.ox-root .ql-board { background: conic-gradient(#587566 25%, #d9e2d6 0 50%, #587566 0 75%, #d9e2d6 0) 0 0 / 25% 25%; }

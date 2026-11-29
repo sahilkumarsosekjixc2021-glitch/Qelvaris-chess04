@@ -1,5 +1,6 @@
 import { Chess } from "chess.js";
 import { findOpening, isBookMove } from "./openings";
+import { gradeMoves, moverWin, moveAccuracy } from "./grading";
 
 /* ---------- Move labels ---------- */
 
@@ -35,22 +36,8 @@ export const KEY_CATEGORIES = ["Brilliant", "Great", "Miss", "Mistake", "Blunder
 
 /* ---------- Win chance and accuracy ---------- */
 
-// Score pawns mein (White ke nazariye se). Result 0-100: White ke jeetne ke chance.
-export function winChance(pawns) {
-  const cp = Math.max(-1000, Math.min(1000, (Number(pawns) || 0) * 100));
-  return 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cp)) - 1);
-}
-
-export function moverWin(pawns, color) {
-  const white = winChance(pawns);
-  return color === "w" ? white : 100 - white;
-}
-
-// loss = win-chance ke kitne points gaye
-export function moveAccuracy(loss) {
-  const value = 103.1668 * Math.exp(-0.04354 * loss) - 3.1669;
-  return Math.max(0, Math.min(100, value));
-}
+// Win chance / accuracy / grading rules ab grading.js mein hain (Node tests ke liye pure file).
+export { winChance, moverWin, moveAccuracy } from "./grading";
 
 function combine(list) {
   if (!list.length) return null;
@@ -214,96 +201,15 @@ export function terminalEval(fen) {
 
 /* ---------- Grading ---------- */
 
-const VALUE = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
-
 const round2 = (value) => Number(value.toFixed(2));
 
-// evals[i] = position i ka result (i = 0 start position). Har position sirf ek baar analyse hoti hai.
+// evals[i] = position i ka result (i = 0 start position). Rules grading.js mein hain.
 export function gradeAll(parsed, evals) {
-  const out = [];
-  let previousLoss = null;
-
-  parsed.moves.forEach((move, index) => {
-    const base = baseMove(parsed, index);
-    const before = evals[index];
-    const after = evals[index + 1];
-
-    if (!before || !after) {
-      out.push({ ...base, cat: "Pending" });
-      previousLoss = null;
-      return;
-    }
-
-    const bestLine = before.lines[0];
-    const replyLine = after.lines[0];
-
-    const winBefore = moverWin(bestLine.score, move.color);
-    const winAfter = moverWin(replyLine.score, move.color);
-    const playedBest = Boolean(bestLine.uci) && bestLine.uci === base.uci;
-    const winLoss = playedBest ? 0 : Math.max(0, winBefore - winAfter);
-
-    const sign = move.color === "w" ? 1 : -1;
-    const lossPawns = playedBest
-      ? 0
-      : Math.min(15, Math.max(0, (bestLine.score - replyLine.score) * sign));
-
-    let cat;
-
-    if (!parsed.custom && isBookMove(parsed.clean, index)) {
-      cat = "Book";
-    } else {
-      if (winLoss <= 2) cat = playedBest ? "Best" : "Excellent";
-      else if (winLoss <= 5) cat = "Good";
-      else if (winLoss <= 10) cat = "Inaccuracy";
-      else if (winLoss <= 20) cat = "Mistake";
-      else cat = "Blunder";
-
-      // Brilliant: piece sacrifice jo engine ke hisaab se best/lagbhag best hai
-      if (cat === "Best" || cat === "Excellent") {
-        const reply = replyLine.uci || "";
-        const lostValue = (VALUE[move.piece] || 0) - (VALUE[move.captured] || 0);
-        const sacrifice =
-          move.piece !== "p" &&
-          move.piece !== "k" &&
-          reply.slice(2, 4) === move.to &&
-          lostValue >= 2;
-
-        if (sacrifice && winAfter >= 40 && winBefore <= 85) cat = "Brilliant";
-      }
-
-      // Great: sirf yahi move position bachata / advantage rakhta hai
-      if (cat === "Best" && before.lines.length >= 2) {
-        const second = moverWin(before.lines[1].score, move.color);
-        if (winBefore - second >= 12 && winBefore >= 30 && winBefore <= 90) cat = "Great";
-      }
-
-      // Miss: opponent ne galti ki, par aapne faayda nahi uthaya
-      if (
-        (cat === "Inaccuracy" || cat === "Mistake") &&
-        previousLoss !== null &&
-        previousLoss >= 15 &&
-        winBefore >= 65
-      ) {
-        cat = "Miss";
-      }
-    }
-
-    previousLoss = winLoss;
-
-    out.push({
-      ...base,
-      cat,
-      winLoss: round2(winLoss),
-      loss: round2(lossPawns),
-      evalBefore: bestLine.score,
-      evalAfter: replyLine.score,
-      best: bestLine.uci,
-      bestSan: before.bestSan,
-      pv: before.pvSan,
-    });
+  const bases = parsed.moves.map((_, index) => baseMove(parsed, index));
+  return gradeMoves(parsed.moves, bases, evals, {
+    custom: Boolean(parsed.custom),
+    isBook: (index) => isBookMove(parsed.clean, index),
   });
-
-  return out;
 }
 
 /* ---------- Old format se / mein badalna ---------- */

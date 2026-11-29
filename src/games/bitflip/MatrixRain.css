@@ -1,0 +1,27 @@
+/* Peeche girte 0/1 numbers (Game Room background) */
+.pl-rain {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0.12;
+}
+.pl-rain span {
+  position: absolute;
+  top: -35%;
+  color: #20ff75;
+  font-family: monospace;
+  font-size: 12px;
+  line-height: 2.1;
+  writing-mode: vertical-rl;
+  white-space: nowrap;
+  animation: pl-rain-fall linear infinite;
+}
+@keyframes pl-rain-fall {
+  from { transform: translateY(-10%); }
+  to { transform: translateY(150vh); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pl-rain span { animation: none; }
+}

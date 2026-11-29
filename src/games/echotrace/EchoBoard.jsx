@@ -13,7 +13,7 @@ function Footprint({ fp, stage, rule, flipped }) {
   const theta = Math.atan2(b.y - a.y, b.x - a.x);
   const ang = (theta * 180) / Math.PI + 90;
   const knight = fp.kind === "knight";
-  const style = { opacity: stage.opacity, filter: `drop-shadow(0 0 ${5 * stage.glow}px currentColor)` };
+  const style = { opacity: stage.opacity, filter: `drop-shadow(0 0 ${0.09 * stage.glow}px currentColor)` };
   const items = [];
 
   if (knight) {
@@ -73,17 +73,12 @@ export default function EchoBoard({ pieces, footprints, currentPly, config, flip
       if (selected === sq) cls.push("sel");
       if (hintMap.has(sq)) cls.push("hint", hintMap.get(sq));
       if (lastOwn && (lastOwn.from === sq || lastOwn.to === sq)) cls.push("last");
-      cells.push(<div key={sq} className={cls.join(" ")} onClick={() => onSquareClick(sq)} />);
+      cells.push(<div key={sq} data-sq={sq} className={cls.join(" ")} onClick={() => onSquareClick(sq)} />);
     }
   }
-  const files = [...Array(8)].map((_, i) => FILES[flipped ? 7 - i : i]);
-  const ranks = [...Array(8)].map((_, i) => (flipped ? i + 1 : 8 - i));
-
   return (
     <div className="ec-board">
       <EchoPieceDefs />
-      <div className="ec-ranks">{ranks.map((n) => <span key={n}>{n}</span>)}</div>
-      <div className="ec-files">{files.map((l) => <span key={l}>{l}</span>)}</div>
       <div className="ec-grid">
         <div className="ec-squares">{cells}</div>
         <svg className="ec-fp-layer" viewBox="0 0 8 8" aria-hidden="true">

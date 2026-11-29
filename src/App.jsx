@@ -10,6 +10,7 @@ import StreakBadge from "./features/streak/StreakBadge"; // QV-STREAK
 import QcChip from "./features/qc/QcChip"; // QV-QC
 import CelebrationHost from "./features/celebrate/CelebrationHost"; // QV-CELEBRATE
 import FeedbackButton from "./features/feedback/FeedbackButton"; // QV-FEEDBACK
+import Coach from "./features/coach/Coach"; // QV-COACH
 import { track } from "./features/telemetry/track"; // QV-TRACK
 import { maybeAutoBackup } from "./features/cloud/cloud"; // QV-SYNC
 import ErrorBoundary from "./components/ErrorBoundary"; // QV-ERR
@@ -53,7 +54,7 @@ const Connect = lazyPage(() => import("./Connect"));
 const Review = lazyPage(() => import("./Review"));
 const DNA = lazyPage(() => import("./DNA"));
 const Games = lazyPage(() => import("./Games"));
-const Play = lazyPage(() => import("./Play"));
+const Play = lazyPage(() => import("./Play/index.jsx"));
 const Settings = lazyPage(() => import("./Settings"));
 const Profile = lazyPage(() => import("./Profile"));
 const Store = lazyPage(() => import("./features/qc/Store")); // QV-QC
@@ -210,6 +211,13 @@ function App() {
   const hadHash = useRef(pageFromHash() !== null); // opened on a specific page (refresh / shared link)?
   const [pendingSection, setPendingSection] = useState(null);
 
+  /* Play page ko zinda rakhna: ek baar khulne ke baad dusre page par jaane par bhi chhupa ke rakhte hain
+     (hataate nahi), taaki chalta hua game, clock aur bot waise hi rahein. Baaki pages pehle jaise hi hain. */
+  const [playMounted, setPlayMounted] = useState(() => active === "Play");
+  useEffect(() => {
+    if (active === "Play") setPlayMounted(true);
+  }, [active]);
+
   /* Dropdown menu hata diya, isliye ab band karne ko kuch nahi. Purane calls ke liye khali function. */
   const closeMenuNow = useCallback(() => {}, []);
 
@@ -340,7 +348,6 @@ function App() {
     if (active === "Connect") return <Connect />;
     if (active === "Review") return <Review />;
     if (active === "Leak Lab") return <LeakLab />;
-    if (active === "Play") return <Play />;
     if (active === "DNA") return <DNA />;
 
     return <ComingSoon title={active} />;
@@ -422,12 +429,26 @@ function App() {
       </header>
 
       <main id="qv-content" tabIndex={-1} className={`qv-main ${active === NO_BACKGROUND_PAGE ? "" : "qv-main--net"}`}>
-        <ErrorBoundary key={active} scope={String(active)} compact>
-          <Suspense fallback={<PageFallback />}>{renderPage()}</Suspense>
-        </ErrorBoundary>
+        {active !== "Play" && (
+          <ErrorBoundary key={active} scope={String(active)} compact>
+            <Suspense fallback={<PageFallback />}>{renderPage()}</Suspense>
+          </ErrorBoundary>
+        )}
+
+        {/* Play: display "contents" = layout bilkul pehle jaisa, "none" = chhupa hua par zinda */}
+        {playMounted && (
+          <div style={{ display: active === "Play" ? "contents" : "none" }}>
+            <ErrorBoundary scope="Play" compact>
+              <Suspense fallback={<PageFallback />}>
+                <Play />
+              </Suspense>
+            </ErrorBoundary>
+          </div>
+        )}
       </main>
 
       <CelebrationHost />
+      <Coach page={active} />
       {active !== NO_BACKGROUND_PAGE && <FeedbackButton />}
       <SpeedInsights />
       <Analytics />

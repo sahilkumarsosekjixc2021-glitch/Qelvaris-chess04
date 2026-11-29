@@ -1,0 +1,190 @@
+/* =====================================================================
+   QELVARIS · COMPACT FOUNDATION  (Batch 1)
+   "Today (compact)" look: flat dark surface, serif titles, thin dividers,
+   ek gold accent. Ye file SABSE LAST import hoti hai (main.jsx me).
+   Isme: design tokens + app shell + top nav + shared helpers.
+   Page-wise CSS alag files me hai (Today.compact.css, ...).
+   ===================================================================== */
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:wght@500;600&display=swap");
+
+/* ---------- 1. TOKENS ---------- */
+:root {
+  --cq-bg: var(--q-bg);
+  --cq-card: var(--q-frame);
+  --cq-line: #1d2723;
+  --cq-line-2: #2a3731;
+  --cq-text: #e9e6da;
+  --cq-strong: #f4f1e6;
+  --cq-muted: #8b968f;
+  --cq-faint: #5d6862;
+  --cq-gold: #d9a441;
+  --cq-gold-ink: var(--q-on-amber);
+  --cq-green: #7fb59a;
+  --cq-red: #d9705a;
+  --cq-serif: "Lora", "Georgia", "Times New Roman", serif;
+  --cq-sans: "Inter", "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --cq-page-pad: 40px;
+  --cq-max: 1120px;
+}
+
+/* ---------- 2. BACKGROUND: sab pages pe ek flat dark ---------- */
+html,
+body,
+#root {
+  background: var(--cq-bg) !important;
+  background-image: none !important;
+  color: var(--cq-text);
+}
+html:has(.ll-page, .dn-page, .qt-page, .gm-page, .qs-page, .cn-page, .profile-page, .pl-page, .pl-mode-shell, .gm) {
+  background: var(--cq-bg) !important;
+  background-image: none !important;
+}
+.qv-shell .qv-main,
+.qv-shell .qv-main--net,
+.qv-shell .qv-main--net:has(.dn-page),
+.qv-shell .qv-main--net:has(.ll-page),
+.qv-shell .qv-main--net:has(.cn-page) {
+  background: transparent !important;
+  background-image: none !important;
+}
+.qv-shell .qv-main--net::before,
+.qv-shell .qv-main--net::after { display: none !important; }
+
+/* ---------- 3. SHELL: full-bleed, koi rounded frame nahi ---------- */
+.qv-shell {
+  margin: 0 !important;
+  min-height: 100vh !important;
+  background: var(--cq-bg) !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  font-family: var(--cq-sans);
+  color: var(--cq-text);
+}
+
+/* ---------- 4. TOP BAR ---------- */
+.qv-shell .qv-topbar {
+  height: 46px !important;
+  min-height: 46px !important;
+  gap: 8px !important;
+  padding: 0 22px !important;
+  background: var(--cq-bg) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--cq-line) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+.qv-shell .qv-topbar::after { display: none !important; }
+
+/* Brand: sirf serif wordmark */
+.qv-shell .qv-brand { gap: 0 !important; margin-right: 22px; }
+.qv-shell .qv-brand-logo { display: none !important; }
+.qv-shell .qv-brand-name {
+  font-family: var(--cq-serif) !important;
+  font-size: 18px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.1px !important;
+  color: var(--cq-strong) !important;
+}
+
+/* Tabs: text + gold underline */
+.qv-shell .qv-topbar .qv-nav { gap: 0 !important; align-items: stretch; align-self: stretch; }
+.qv-shell .qv-topbar .qv-tab {
+  height: 46px !important;
+  align-self: stretch;
+  padding: 0 14px !important;
+  color: var(--cq-muted) !important;
+  font-family: var(--cq-sans);
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-bottom: 2px solid transparent !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+.qv-shell .qv-topbar .qv-tab:hover:not(.is-active) { color: var(--cq-strong) !important; background: transparent !important; }
+.qv-shell .qv-topbar .qv-tab.is-active {
+  color: var(--cq-strong) !important;
+  font-weight: 600 !important;
+  background: transparent !important;
+  border-bottom-color: var(--cq-gold) !important;
+  box-shadow: none !important;
+}
+.qv-shell .qv-topbar .qv-tab.is-active::after { display: none !important; }
+.qv-shell .qv-topbar :focus-visible { outline: 2px solid var(--cq-gold) !important; outline-offset: 2px; }
+
+/* Right cluster: chhote text links */
+.qv-shell .qv-right { gap: 4px !important; }
+.qv-shell .qv-topbar .qv-settings {
+  padding: 6px 10px !important;
+  color: var(--cq-muted) !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 4px !important;
+}
+.qv-shell .qv-topbar .qv-settings:hover { color: var(--cq-strong) !important; background: transparent !important; }
+.qv-shell .qv-topbar .qv-settings.is-active { color: var(--cq-gold) !important; background: transparent !important; }
+
+/* Streak badge + QC chip: flat text */
+.qv-shell .qs-badge,
+.qv-shell .qc-chip {
+  height: 28px !important;
+  padding: 0 8px !important;
+  color: var(--cq-muted) !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 4px !important;
+  box-shadow: none !important;
+}
+.qv-shell .qs-badge.is-lit { color: var(--cq-gold) !important; background: transparent !important; }
+.qv-shell .qs-badge:hover,
+.qv-shell .qc-chip:hover { color: var(--cq-strong) !important; }
+.qv-shell .qc-chip-coin { color: var(--cq-gold) !important; }
+
+/* Avatar */
+.qv-shell .qv-topbar .qv-avatar {
+  width: 26px !important;
+  height: 26px !important;
+  margin-left: 8px;
+  color: var(--cq-strong) !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  background: #1f2b26 !important;
+  border: 1px solid #33443c !important;
+  border-radius: 50% !important;
+  box-shadow: none !important;
+}
+.qv-shell .qv-topbar .qv-avatar.is-active { border-color: var(--cq-gold) !important; }
+
+/* ---------- 5. SHARED HELPERS (baaki batches me bhi kaam aayenge) ---------- */
+.cq-eyebrow { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--cq-muted); }
+.cq-eyebrow--gold { color: var(--cq-gold); }
+.cq-title { margin: 6px 0 0; font-family: var(--cq-serif); font-weight: 500; font-size: 30px; line-height: 1.15; color: var(--cq-strong); letter-spacing: -0.01em; }
+.cq-h2 { margin: 0; font-family: var(--cq-serif); font-weight: 500; font-size: 17px; color: var(--cq-strong); }
+.cq-stats { display: flex; }
+.cq-stat { padding: 0 22px; border-left: 1px solid var(--cq-line); }
+.cq-stat b { display: block; font-size: 22px; font-weight: 600; letter-spacing: -0.02em; color: var(--cq-strong); }
+.cq-stat span { font-size: 11px; color: var(--cq-muted); }
+.cq-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 9px 16px; font: 600 13px/1 var(--cq-sans); color: var(--cq-gold-ink); background: var(--cq-gold); border: 0; border-radius: 4px; cursor: pointer; }
+.cq-btn:hover { filter: brightness(1.06); }
+.cq-btn--ghost { color: var(--cq-text); font-weight: 500; background: transparent; border: 1px solid var(--cq-line-2); }
+.cq-btn--ghost:hover { border-color: var(--cq-muted); color: var(--cq-strong); }
+.cq-link { padding: 0; font: 500 12.5px/1.2 var(--cq-sans); color: var(--cq-gold); background: none; border: 0; cursor: pointer; }
+.cq-link:hover { text-decoration: underline; }
+.cq-row { display: flex; align-items: center; gap: 14px; padding: 14px 0; border-top: 1px solid var(--cq-line); }
+.cq-chip { display: inline-block; padding: 5px 12px; font-size: 12px; color: #aab4ae; border: 1px solid var(--cq-line-2); border-radius: 14px; }
+.cq-chip.is-on { color: var(--cq-gold); border-color: var(--cq-gold); background: rgba(217, 164, 65, 0.08); }
+
+@media (max-width: 900px) {
+  :root { --cq-page-pad: 18px; }
+  .qv-shell .qv-topbar { padding: 0 12px !important; overflow-x: auto; }
+  .cq-stat { padding: 0 14px; }
+  .cq-stat b { font-size: 18px; }
+}

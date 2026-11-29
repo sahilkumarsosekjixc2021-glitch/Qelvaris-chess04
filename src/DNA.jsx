@@ -10,17 +10,13 @@ import {
 } from "./skills";
 
 import { setSetting } from "./storage";
-import { requestCoachLesson, SKILL_TO_LEAK, TRAIN_MAP } from "./features/blindspot/blindspot"; // QV-BLINDSPOT
+import { SKILL_TO_LEAK } from "./features/blindspot/blindspot"; // QV-BLINDSPOT
 import { bt } from "./features/blindspot/strings";
 import { tx } from "./i18n/pages/dna"; // QV-I18N
 import { lit } from "./i18n/pages/today"; // QV-I18N
 import PageLoader, { usePageLoaderDelay } from "./PageLoader";
 import { downloadBlob, renderDnaCard } from "./dnaCard";
-import "./DNA.css";
-import "./DNAGlow.css";
-import "./DNAFx.css";
-import "./DNALayout.css"; // sabse last: naya compact layout
-
+import "./DNA.css"; // ek hi CSS file (pehle 6 alag files thi)
 const HORSE = "/dna/horse.jpg";
 const MIN_LOAD_MS = 0; // QV-PERF (pehle 800) // loader kam se kam itni der (ms) dikhega. 0 = minimum band.
 
@@ -70,7 +66,54 @@ const tone = (value) =>
 const show = (value) =>
   value === null || value === undefined ? "—" : value;
 
-function Radar({ skills, previous }) {
+/* ---------- UI helpers (animation) ---------- */
+
+/* Number 0 se target tak chadhta hai (reduced-motion me seedha) */
+function useCountUp(target, ms = 1000) {
+  const [v, setV] = useState(0);
+  useEffect(() => {
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setV(target);
+      return undefined;
+    }
+    let raf;
+    const t0 = performance.now();
+    const tick = (t) => {
+      const p = Math.min(1, (t - t0) / ms);
+      setV(target * (1 - Math.pow(1 - p, 3)));
+      if (p < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [target, ms]);
+  return v;
+}
+
+/* "−585", "76.5%", "68" count-up hote hain; "Tactics" jaisa text waisa hi rehta hai */
+function CountText({ value }) {
+  const m = String(value).match(/^(\D*?)(\d+(?:\.\d+)?)(\D*)$/);
+  const v = useCountUp(m ? parseFloat(m[2]) : 0);
+  if (!m) return <>{value}</>;
+  const dec = m[2].includes(".") ? m[2].split(".")[1].length : 0;
+  return <>{m[1]}{v.toFixed(dec)}{m[3]}</>;
+}
+
+/* Header ka chhota DNA helix (sirf sajawat) */
+function Helix() {
+  return (
+    <svg className="dn2-helix" viewBox="0 0 260 70" aria-hidden="true">
+      {Array.from({ length: 20 }, (_, i) => (
+        <g key={i} className="rung" style={{ "--i": i }}>
+          <rect x={i * 13 + 2} y="8" width="4" height="54" rx="2" />
+          <circle cx={i * 13 + 4} cy="8" r="4.5" />
+          <circle cx={i * 13 + 4} cy="62" r="4.5" />
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+function Radar({ skills, previous, weakId }) {
   const width = 560;
   const height = 430;
   const center = width / 2;
@@ -108,6 +151,16 @@ function Radar({ skills, previous }) {
       role="img"
       aria-label={tx("Six chess skills radar chart")}
     >
+      <defs>
+        <radialGradient id="dn-fill" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#f7b538" stopOpacity="0.08" />
+          <stop offset="100%" stopColor="#f7b538" stopOpacity="0.4" />
+        </radialGradient>
+        <linearGradient id="dn-wedge" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#4fd1c5" stopOpacity="0" />
+          <stop offset="1" stopColor="#4fd1c5" stopOpacity="0.3" />
+        </linearGradient>
+      </defs>
       {[60, 70, 80, 90, 100].map((value) => (
         <polygon
           key={value}
@@ -139,6 +192,14 @@ function Radar({ skills, previous }) {
         );
       })}
 
+      <g className="dn-sweep" style={{ transformOrigin: `${center}px ${middle}px` }} aria-hidden="true">
+        <path
+          d={`M ${center} ${middle} L ${center + radius} ${middle} A ${radius} ${radius} 0 0 0 ${center + radius * 0.8} ${middle - radius * 0.6} Z`}
+          fill="url(#dn-wedge)"
+        />
+        <line x1={center} y1={middle} x2={center + radius} y2={middle} className="dn-sweep-line" />
+      </g>
+
       {hasPrevious && (
         <polygon points={shape(previous)} className="dn-prev" />
       )}
@@ -159,11 +220,15 @@ function Radar({ skills, previous }) {
 
         return (
           <g key={item.id}>
+            {item.value !== null && item.id === weakId && (
+              <circle cx={px} cy={py} r="5" className="dn-pulse" />
+            )}
+
             {item.value !== null && (
               <circle
                 cx={px}
                 cy={py}
-                r="4"
+                r="4.5"
                 className="dn-dot"
               />
             )}
@@ -199,7 +264,7 @@ function MetricCard({ label, value, detail, icon }) {
         <span className="dn-metric-icon">{icon}</span>
         <span className="dn-metric-label">{label}</span>
       </div>
-      <strong className="dn-metric-value">{value}</strong>
+      <strong className="dn-metric-value"><CountText value={value} /></strong>
       <span className="dn-metric-detail">{detail}</span>
     </article>
   );
@@ -378,6 +443,7 @@ export default function DNA() {
 
   const hero = (withTabs) => (
     <header className="dn-glow dn2-hero">
+      <Helix />
       <div className="dn2-id">
         <span className="dn2-photo" aria-hidden="true">
           <img src={HORSE} alt="" draggable="false" />
@@ -611,7 +677,7 @@ export default function DNA() {
               </div>
 
               <div className="dn-chart-wrap">
-                <Radar key={days} skills={skills} previous={previousSkills} />
+                <Radar key={days} skills={skills} previous={previousSkills} weakId={weakest ? weakest.id : null} />
               </div>
 
               <div className="dn-legend">
@@ -628,11 +694,11 @@ export default function DNA() {
                 )}
               </div>
 
-              {weakest && TRAIN_MAP[SKILL_TO_LEAK[weakest.id]] && (
+              {weakest && SKILL_TO_LEAK[weakest.id] && (
                 <button
                   type="button"
                   className="dn2-train-skill"
-                  onClick={() => requestCoachLesson(SKILL_TO_LEAK[weakest.id])}
+                  onClick={() => trainLeak(SKILL_TO_LEAK[weakest.id])}
                 >
                   {bt("trainSkill", { skill: lit(weakest.label) })}
                   <span aria-hidden="true">→</span>

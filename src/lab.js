@@ -84,21 +84,39 @@ export async function seedTraining(records, now = Date.now()) {
 // box 1 -> 1 din, box 2 -> 3 din, box 3 -> 7 din, box 4 -> 14 din
 const INTERVALS = { 1: 1, 2: 3, 3: 7, 4: 14 };
 
-export function afterSolve(item, now = Date.now()) {
+export function afterSolve(item, now = Date.now(), { firstTry = false } = {}) {
   const solved = (item.solved || 0) + 1;
   const attempts = (item.attempts || 0) + 1;
 
+  // QV-RETAIN: ek chhota record rakhte hain taaki dikh sake ki position kuch din baad bhi yaad hai ya nahi.
+  const history = [...(item.history || []), { t: now, r: firstTry ? "first" : "retry" }].slice(-20);
+  const seen = { history, lastSeenAt: now };
+
   // Box sirf tab badhta hai jab position due ho. "Practise anyway" se ek hi din me 3 baar solve karke
   // position "learned" nahi ban sakti (spaced repetition ka matlab hi gap hai).
-  if (!isDue(item, now)) return { ...item, solved, attempts };
+  if (!isDue(item, now)) return { ...item, solved, attempts, ...seen };
+
+  // "Retained": position pehle seekhi ja chuki thi, kam se kam 2 din ka gap tha, aur pehli koshish me sahi.
+  const gapDays = item.lastSeenAt ? (now - item.lastSeenAt) / DAY : 0;
+  const kept = firstTry && (item.box || 0) >= 1 && gapDays >= 2;
+  const retained = (item.retained || 0) + (kept ? 1 : 0);
 
   const box = Math.min(4, (item.box || 0) + 1);
-  return { ...item, box, dueAt: now + INTERVALS[box] * DAY, status: box >= 3 ? "learned" : "learning", solved, attempts };
+  return {
+    ...item, box, dueAt: now + INTERVALS[box] * DAY, status: box >= 3 ? "learned" : "learning",
+    solved, attempts, retained, ...seen,
+  };
 }
 
 // Galat ya "Show answer": aaj hi wapas aayegi
 export function afterMiss(item, now = Date.now()) {
-  return { ...item, box: 0, dueAt: now, status: "learning", attempts: (item.attempts || 0) + 1 };
+  // "Lapse" = ye position pehle sahi ho chuki thi, ab phir galat: repeat mistake (bhool gaya).
+  const wasKnown = (item.solved || 0) > 0 || (item.box || 0) >= 1;
+  const history = [...(item.history || []), { t: now, r: "miss" }].slice(-20);
+  return {
+    ...item, box: 0, dueAt: now, status: "learning", attempts: (item.attempts || 0) + 1,
+    lapses: (item.lapses || 0) + (wasKnown ? 1 : 0), history, lastSeenAt: now,
+  };
 }
 
 export function isDue(item, now = Date.now()) {
@@ -201,4 +219,29 @@ export function promptFor(leakId, side) {
     default:
       return `${side} to move. Find the strongest move.`;
   }
+}
+
+/* ---------- QV-RETAIN: nayi galtiyan vs dohrayi galtiyan, aur kya kuch din baad yaad hai ---------- */
+
+export function retentionStats(items) {
+  let practised = 0;
+  let newMistakes = 0; // pehli baar galat hui, abhi tak bhoolne wali galti nahi
+  let repeatMistakes = 0; // seekhi hui position dobara galat hui
+  let retainedItems = 0; // kuch din baad bina galti ke phir sahi
+  for (const item of items) {
+    if (!(item.attempts > 0)) continue;
+    practised += 1;
+    const missed = (item.history || []).some((h) => h.r === "miss") || (item.lapses || 0) > 0;
+    if ((item.lapses || 0) > 0) repeatMistakes += 1;
+    else if (missed) newMistakes += 1;
+    if ((item.retained || 0) > 0) retainedItems += 1;
+  }
+  const tested = retainedItems + repeatMistakes; // jinhe kuch din ke gap par parkha gaya
+  return {
+    practised,
+    newMistakes,
+    repeatMistakes,
+    retainedItems,
+    retentionPct: tested ? Math.round((100 * retainedItems) / tested) : null,
+  };
 }

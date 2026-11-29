@@ -1,0 +1,44 @@
+/* =====================================================================
+   THEMES  —  naya theme = neeche ek chhota block. Page CSS ko haath
+   lagane ki zaroorat nahi.
+   Lagana:  document.documentElement.dataset.theme = "forest"
+            (styles/theme.js ka applyTheme("forest") yehi karta hai)
+   Default "navy" ke liye kuch nahi chahiye (tokens.css mein hai).
+   Naya theme banane ke liye "teal" ko copy karo aur rang badlo.
+   ===================================================================== */
+
+/* ---- forest: shaant green + soft gold (purana qelvaris-redesign look) ---- */
+:root[data-theme="forest"] {
+  --q-amber: #e8c27a;        --q-amber-rgb: 232, 194, 122;
+  --q-amber-hi: #f0d596;
+  --q-amber-hi2: #f6e3b3;
+  --q-amber-lo: #d3a95f;     --q-amber-lo-rgb: 211, 169, 95;
+  --q-amber-lo2: #dcb36a;
+  --q-on-amber: #1c1b14;
+  --q-teal: #83b9b2;         --q-teal-rgb: 131, 185, 178;
+  --q-cyan: #9fd3cb;
+  --q-text: #f0f2ec;
+  --q-muted: #a0aaa1;
+  --q-faint: #707b72;
+  --q-bg: #0b100f;           --q-bg-rgb: 11, 16, 15;
+  --q-frame: #101614;        --q-frame-rgb: 16, 22, 20;
+  --q-surface: #171e1b;
+  --q-surface-2: #202925;    --q-surface-2-rgb: 32, 41, 37;
+  --q-surface-3: #29342e;
+  --q-border: #2b3630;
+  --q-border-strong: #3b4941;
+  --q-edge-rgb: 150, 180, 165;
+  --q-good: #9bc879;         --q-good-rgb: 155, 200, 121;
+  --q-bad: #dc796b;          --q-bad-rgb: 220, 121, 107;
+}
+
+/* ---- teal: navy + teal accent (Openings jaisa) ---- */
+:root[data-theme="teal"] {
+  --q-amber: #4fd1c5;        --q-amber-rgb: 79, 209, 197;
+  --q-amber-hi: #7fe3d9;
+  --q-amber-hi2: #b7f0ea;
+  --q-amber-lo: #2fb3a8;     --q-amber-lo-rgb: 47, 179, 168;
+  --q-amber-lo2: #3fc4b8;
+  --q-on-amber: #04201d;
+  --q-teal: #f7b538;         --q-teal-rgb: 247, 181, 56;
+}

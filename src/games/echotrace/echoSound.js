@@ -44,6 +44,15 @@ export function playEchoSound(piece, enabled = true) {
   if (c && SOUND_IDENTITIES[piece]) SOUND_IDENTITIES[piece].play(c);
 }
 
+/* Short tune when the match ends: "win", "loss" or "draw". */
+export function playOutcomeSound(outcome, enabled = true) {
+  if (!enabled) return;
+  const c = getCtx();
+  if (!c) return;
+  const notes = { win: [392, 494, 587, 784], loss: [330, 262, 196], draw: [392, 392] }[outcome] || [];
+  notes.forEach((f, i) => tone(c, { f, t: i * 0.14, d: 0.42, type: "triangle", g: 0.1 }));
+}
+
 export function playRejected(enabled = true) {
   if (!enabled) return;
   const c = getCtx();

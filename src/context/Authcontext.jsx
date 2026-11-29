@@ -9,9 +9,16 @@ import { supabase } from "../lib/supabase";
 
 const AuthContext = createContext(null);
 
+/* Reset-link se aaye ho? Supabase URL saaf kare, usse pehle hi check kar lo (module load par). */
+const OPENED_FROM_RESET_LINK =
+  typeof window !== "undefined" &&
+  /type=recovery/.test(window.location.hash + window.location.search);
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  /* true = user reset-link se aaya hai aur use naya password set karna hai */
+  const [recovering, setRecovering] = useState(OPENED_FROM_RESET_LINK);
 
   useEffect(() => {
     let mounted = true;
@@ -33,8 +40,9 @@ export function AuthProvider({ children }) {
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
+    } = supabase.auth.onAuthStateChange((event, session) => {
       if (mounted) {
+        if (event === "PASSWORD_RECOVERY") setRecovering(true);
         setUser(session?.user ?? null);
         setLoading(false);
       }
@@ -61,6 +69,7 @@ export function AuthProvider({ children }) {
   }
 
   async function signIn({ email, password }) {
+    setRecovering(false);
     return await supabase.auth.signInWithPassword({
       email,
       password,
@@ -68,15 +77,33 @@ export function AuthProvider({ children }) {
   }
 
   async function signOut() {
+    setRecovering(false);
     return await supabase.auth.signOut();
+  }
+
+  /* Forgot password: email par reset link bhejo */
+  async function resetPassword(email) {
+    return await supabase.auth.resetPasswordForEmail(email.trim(), {
+      redirectTo: window.location.origin,
+    });
+  }
+
+  /* Reset-link wale user ka naya password set karo */
+  async function updatePassword(newPassword) {
+    const result = await supabase.auth.updateUser({ password: newPassword });
+    if (!result.error) setRecovering(false);
+    return result;
   }
 
   const value = {
     user,
     loading,
+    recovering,
     signUp,
     signIn,
     signOut,
+    resetPassword,
+    updatePassword,
   };
 
   return (

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { askConfirm } from "./lib/confirm";
 import { Chess } from "chess.js";
 import Board from "./Board";
@@ -54,6 +54,48 @@ function GameResult({ game }) {
   const outcome = getOutcome(game);
   return <span className={`gm-result gm-result--${outcome}`}>{outcome === "win" ? tx("Win") : outcome === "loss" ? tx("Loss") : outcome === "draw" ? tx("Draw") : outcome === "unfinished" ? tx("Unfinished") : game.result || "—"}</span>;
 }
+
+/* Number 0 se asli value tak smooth count-up (reduced-motion me seedha value) */
+function CountUp({ to, delay = 350, duration = 900 }) {
+  const target = Number(to) || 0;
+  const reduced =
+    typeof window !== "undefined" && !!window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const [val, setVal] = useState(reduced ? target : 0);
+  const from = useRef(reduced ? target : 0);
+
+  useEffect(() => {
+    if (reduced) {
+      from.current = target;
+      setVal(target);
+      return undefined;
+    }
+    let raf = 0;
+    let t0 = null;
+    const start = from.current;
+    const timer = setTimeout(
+      () => {
+        const tick = (t) => {
+          if (t0 === null) t0 = t;
+          const p = Math.min(1, (t - t0) / duration);
+          const v = start + (target - start) * (1 - Math.pow(1 - p, 3));
+          from.current = v;
+          setVal(v);
+          if (p < 1) raf = requestAnimationFrame(tick);
+        };
+        raf = requestAnimationFrame(tick);
+      },
+      start === 0 ? delay : 0
+    );
+    return () => {
+      clearTimeout(timer);
+      cancelAnimationFrame(raf);
+    };
+  }, [target, delay, duration, reduced]);
+
+  return <>{Math.round(val)}</>;
+}
+
+const accTone = (a) => (a >= 85 ? "gm-acc--good" : a >= 70 ? "" : "gm-acc--warn");
 
 export default function Games() {
   const [games, setGames] = useState([]);
@@ -236,6 +278,15 @@ export default function Games() {
     : null;
   const totalPlies = parsed?.moves?.length || 0;
 
+  /* Replay: current move list ke andar beech me rahe (page scroll nahi hota) */
+  const moveListRef = useRef(null);
+  useEffect(() => {
+    const box = moveListRef.current;
+    const el = box && box.querySelector("button.is-active");
+    if (!box || !el) return;
+    box.scrollTo({ top: Math.max(0, el.offsetTop - box.clientHeight / 2 + el.offsetHeight / 2), behavior: "smooth" });
+  }, [ply, parsed]);
+
   if (loading || !minDone) return <GamesLoading />;
 
   if (selectedGame && parsed) {
@@ -272,12 +323,12 @@ export default function Games() {
           <aside className="gm-panel gm-move-panel">
             <span className="gm-eyebrow">{tx("MOVE HISTORY")}</span>
             <h2>{tx("Game notation")}</h2>
-            <div className="gm-move-list">
+            <div className="gm-move-list" ref={moveListRef}>
               {Array.from({ length: Math.ceil(totalPlies / 2) }, (_, index) => {
                 const white = parsed.moves[index * 2];
                 const black = parsed.moves[index * 2 + 1];
                 return (
-                  <div className="gm-move-row" key={index}>
+                  <div className="gm-move-row" key={index} style={{ "--i": index }}>
                     <span>{index + 1}.</span>
                     <button className={ply === index * 2 + 1 ? "is-active" : ""} onClick={() => setPly(index * 2 + 1)}>{white?.san || "—"}</button>
                     {black && <button className={ply === index * 2 + 2 ? "is-active" : ""} onClick={() => setPly(index * 2 + 2)}>{black.san}</button>}
@@ -293,23 +344,19 @@ export default function Games() {
 
   return (
     <main className="gm-page">
-      <header className="gm-header">
-        <div>
-          <span className="gm-eyebrow">{tx("YOUR CHESS ARCHIVE")}</span>
-          <h1>{tx("Games")}</h1>
-          <p>{tx("Every game tells a story. Revisit your moves, track your results and learn from every match.")}</p>
-        </div>
-        <img className="gm-header-art" src={boardArt} alt="" draggable="false" aria-hidden="true" />
-        <button className="gm-refresh" onClick={loadGames}>{tx("↻ Refresh archive")}</button>
-      </header>
+      <div className="gm-heading">
+  <h1>{tx("Games")}</h1>
+  <img className="gm-header-art" src={boardArt} alt="" draggable="false" aria-hidden="true" />
+  <button className="gm-refresh" onClick={loadGames}>{tx("↻ Refresh archive")}</button>
+</div>
 
       {error && <div className="gm-error" role="alert">{error}<button onClick={() => setError("")} aria-label={tx("Close message")}>×</button></div>}
 
       <section className="gm-stats">
-        <article className="gm-stat gm-stat--total"><i className="gm-stat-icon" aria-hidden="true">♟</i><span>{tx("Total games")}</span><strong>{counts.all}</strong><small>{tx("Saved in your archive")}</small></article>
-        <article className="gm-stat gm-stat--win"><i className="gm-stat-icon" aria-hidden="true">♛</i><span>{tx("Wins")}</span><strong>{counts.win}</strong><small>{tx("Games you won")}</small></article>
-        <article className="gm-stat gm-stat--loss"><i className="gm-stat-icon" aria-hidden="true">♜</i><span>{tx("Losses")}</span><strong>{counts.loss}</strong><small>{tx("Learning opportunities")}</small></article>
-        <article className="gm-stat gm-stat--draw"><i className="gm-stat-icon" aria-hidden="true">♝</i><span>{tx("Draws")}</span><strong>{counts.draw}</strong><small>{tx("Shared results")}</small></article>
+        <article className="gm-stat gm-stat--total" style={{ "--i": 0 }}><i className="gm-stat-icon" aria-hidden="true">♟</i><span>{tx("Total games")}</span><strong><CountUp to={counts.all} /></strong><small>{tx("Saved in your archive")}</small></article>
+        <article className="gm-stat gm-stat--win" style={{ "--i": 1 }}><i className="gm-stat-icon" aria-hidden="true">♛</i><span>{tx("Wins")}</span><strong><CountUp to={counts.win} /></strong><small>{tx("Games you won")}</small></article>
+        <article className="gm-stat gm-stat--loss" style={{ "--i": 2 }}><i className="gm-stat-icon" aria-hidden="true">♜</i><span>{tx("Losses")}</span><strong><CountUp to={counts.loss} /></strong><small>{tx("Learning opportunities")}</small></article>
+        <article className="gm-stat gm-stat--draw" style={{ "--i": 3 }}><i className="gm-stat-icon" aria-hidden="true">♝</i><span>{tx("Draws")}</span><strong><CountUp to={counts.draw} /></strong><small>{tx("Shared results")}</small></article>
       </section>
 
       <section className="gm-archive">
@@ -357,9 +404,9 @@ export default function Games() {
             {sourceGames.length > 0 && <button onClick={() => {setTab("all");setSearch("");setOpeningFilter("all");setDateFilter("all");}}>{tx("Clear filters")}</button>}
           </div>
         ) : (
-          <div className="gm-game-list">
-            {filteredGames.map((game) => (
-              <article className={`gm-game-card gm-game-card--${getOutcome(game)}`} key={game.id}>
+          <div className="gm-game-list" key={`${source}|${tab}|${openingFilter}|${dateFilter}`}>
+            {filteredGames.map((game, index) => (
+              <article className={`gm-game-card gm-game-card--${getOutcome(game)}`} key={game.id} style={{ "--i": index }}>
                 <div className="gm-game-icon">♞</div>
                 <div className="gm-game-main">
                   <div className="gm-game-title">
@@ -372,7 +419,12 @@ export default function Games() {
                   <div className="gm-game-extra">
                     <span>{isBotGame(game) ? tx("Qelvaris Bot") : game.source === "pgn" ? tx("Imported PGN") : game.source || tx("Imported game")}</span>
                     {game.analysisComplete && <span className="gm-reviewed">{tx("✓ Reviewed")}</span>}
-                    {typeof game.accuracy === "number" && <span>{tx("{acc} accuracy", { acc: Number(game.accuracy).toFixed(1) })}</span>}
+                    {typeof game.accuracy === "number" && (
+                      <span className={`gm-acc ${accTone(game.accuracy)}`}>
+                        {tx("{acc} accuracy", { acc: Number(game.accuracy).toFixed(1) })}
+                        <em className="gm-acc-bar" aria-hidden="true"><i style={{ width: `${Math.max(0, Math.min(100, game.accuracy))}%` }} /></em>
+                      </span>
+                    )}
                   </div>
                 </div>
                 <div className="gm-game-actions">

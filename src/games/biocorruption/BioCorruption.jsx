@@ -6,7 +6,10 @@ import {
   getMoves,
   applyMove,
 } from "../fog-of-war/fogEngine.js";
-import BioBoard from "../../BioBoard.jsx";
+import BioBoard from "./BioBoard";
+import BioIcon from "./BioIcons";
+import ModeSetup from "../shared/ModeSetup";
+import setupBackground from "./assets/bio-bg.webp";
 import { Chess } from "chess.js";
 
 import { chooseBioMove } from "./bioAI.js";
@@ -345,11 +348,58 @@ export default function BioCorruption({ onBack }) {
   const [chatInput, setChatInput] = useState("");
   const [messages, setMessages] = useState([]);
 
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [effectsOn, setEffectsOn] = useState(() => {
+    try {
+      return localStorage.getItem("bio-effects") !== "off";
+    } catch {
+      return true;
+    }
+  });
+
+  function toggleEffects() {
+    const next = !effectsOn;
+    setEffectsOn(next);
+    try {
+      localStorage.setItem("bio-effects", next ? "on" : "off");
+    } catch {
+      // storage blocked: setting lasts for this visit only
+    }
+  }
+
+  // Fit the match screen into the space left under whatever sits above it
+  // (app top bar etc.), so the bottom is never cut off.
+  const rootRef = useRef(null);
+
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return undefined;
+
+    const fit = () => {
+      if (!root.clientWidth) return; // page is hidden
+      const top = root.getBoundingClientRect().top + window.scrollY;
+      const height = Math.max(420, window.innerHeight - top);
+      root.style.setProperty("--bio-h", `${height}px`);
+      root.style.setProperty("--bio-w", `${root.clientWidth}px`);
+    };
+
+    fit();
+    window.addEventListener("resize", fit);
+
+    const observer =
+      typeof ResizeObserver === "undefined" ? null : new ResizeObserver(fit);
+    observer?.observe(root);
+    observer?.observe(document.body);
+
+    return () => {
+      window.removeEventListener("resize", fit);
+      observer?.disconnect();
+    };
+  }, [screen]);
+
   const aiTimer = useRef(null);
   const aiRunner = useRef(null);
   if (!aiRunner.current) aiRunner.current = createBioAiRunner();
-
-  const currentPlayerName = PLAYERS[turn];
 
   function startGame(forcedSide) {
     // Online play needs a realtime server connection; do not start a fake local game.
@@ -1045,150 +1095,46 @@ export default function BioCorruption({ onBack }) {
     ).padStart(2, "0")}`;
   };
 
-  const phaseLabel =
-    cyclePhase === "countdown"
-      ? `Next warning in ${MOVES_PER_CYCLE - cycleMoves} moves`
-      : cyclePhase === "warning"
-        ? "⚠ Infection warning — next move activates"
-        : `Defend your pieces — ${defenseMovesLeft} moves left`;
-
   if (screen === "setup") {
-    const sides = [
-      { id: "w", label: "White", glyph: "♚", tile: "w" },
-      { id: "random", label: "Random", glyph: "?", tile: "r" },
-      { id: "b", label: "Black", glyph: "♚", tile: "b" },
-    ];
-
-    const sideText =
-      selectedSide === "random"
-        ? "random side"
-        : selectedSide === "w"
-          ? "White"
-          : "Black";
-
     return (
-      <main className="fog-page">
-        <div className="fog-setup">
-          <section className="fog-setup-card">
-            <div className="fog-setup-head">
-              <div>
-                <span className="fog-eyebrow">QELVARIS CHESS · BIOCORRUPTION</span>
-                <h1>New game</h1>
-              </div>
-            </div>
-
-            <p className="fog-setup-sub">
-              The infection is spreading. Keep your pieces out of the zone and protect your king.
-            </p>
-
-            <div className="fog-tabs" role="tablist">
-              {[
-                { id: "ai", label: "vs AI" },
-                { id: "friend", label: "Friend" },
-              ].map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  role="tab"
-                  className="fog-tab"
-                  aria-selected={gameMode === tab.id}
-                  onClick={() => setGameMode(tab.id)}
-                >
-                  {tab.label}
-                </button>
-              ))}
-            </div>
-
-            <div className="fog-field">
-              <p className="fog-lbl">Play as</p>
-              <div className="fog-picks">
-                {sides.map((side) => (
-                  <button
-                    key={side.id}
-                    type="button"
-                    className="fog-pick"
-                    aria-pressed={selectedSide === side.id}
-                    onClick={() => setSelectedSide(side.id)}
-                  >
-                    <span className={`fog-tile fog-tile--${side.tile}`}>
-                      {side.glyph}
-                    </span>
-                    {side.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="fog-field">
-              <p className="fog-lbl">Time</p>
-              <div className="fog-chips">
-                {TIME_OPTIONS.map((option) => (
-                  <button
-                    key={option.id}
-                    type="button"
-                    className="fog-chip"
-                    aria-pressed={timeId === option.id}
-                    onClick={() => setTimeId(option.id)}
-                  >
-                    {option.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {gameMode === "ai" ? (
-              <section className="fog-panel-box">
-                <div className="fog-row">
-                  <span className="fog-lbl">AI level</span>
-                  <strong>{AI_LEVELS[aiLevel - 1].name}</strong>
-                </div>
-
-                <input
-                  type="range"
-                  className="fog-range"
-                  min="1"
-                  max="5"
-                  value={aiLevel}
-                  onChange={(event) => setAiLevel(Number(event.target.value))}
-                  aria-label="AI level"
-                />
-
-                <p className="fog-hint-text">
-                  Level {aiLevel}: {AI_LEVELS[aiLevel - 1].hint}
-                </p>
-              </section>
-            ) : (
-              <section className="fog-panel-box">
-                <p className="fog-hint-text">
-                  Both players use this screen and take turns. Player 1 is White, Player 2 is Black.
-                </p>
-              </section>
-            )}
-
-            <button
-              type="button"
-              onClick={() => startGame()}
-              className="fog-primary-button fog-start"
-            >
-              Start game →
-            </button>
-
-            <p className="fog-status-text">
-              Ready:{" "}
-              {gameMode === "ai"
-                ? `you play ${sideText} vs Bio AI (level ${aiLevel})`
-                : "pass & play on this device"}{" "}
-              · {timeOption.label}
-            </p>
-
-            {onBack && (
-              <button type="button" className="fog-link-button" onClick={onBack}>
-                ← Back to game modes
-              </button>
-            )}
-          </section>
-        </div>
-      </main>
+      <ModeSetup
+        title="BioCorruption"
+        icon={<BioIcon name="biohazard" />}
+        background={setupBackground}
+        accent="#86e063"
+        base="#0f1b0e"
+        calm={!effectsOn}
+        objective="Survive the infection and protect your king."
+        rules={[
+          `An infection warning appears after every ${MOVES_PER_CYCLE} moves.`,
+          `You then get ${DEFENSE_MOVES} defence moves to leave the zone.`,
+          "Pieces left inside the zone change sides. Kings never change.",
+          "A king that cannot escape the infection loses.",
+        ]}
+        modes={[
+          { id: "ai", label: "vs AI" },
+          { id: "friend", label: "Friend" },
+        ]}
+        mode={gameMode}
+        onModeChange={setGameMode}
+        aiName="Bio AI"
+        side={selectedSide}
+        onSideChange={setSelectedSide}
+        times={TIME_OPTIONS}
+        timeId={timeId}
+        onTimeChange={setTimeId}
+        level={aiLevel}
+        levelNames={AI_LEVELS.map((item) => item.name)}
+        levelHint={AI_LEVELS[aiLevel - 1].hint}
+        onLevelChange={setAiLevel}
+        menu={
+          <button type="button" onClick={toggleEffects}>
+            Animations: {effectsOn ? "On" : "Off"}
+          </button>
+        }
+        onStart={() => startGame()}
+        onBack={onBack}
+      />
     );
   }
 
@@ -1221,82 +1167,239 @@ export default function BioCorruption({ onBack }) {
   const whiteMaterial = getMaterialCount(board, "w");
   const blackMaterial = getMaterialCount(board, "b");
 
+  const isAi = gameMode === "ai";
+  const aiThinking = isAi && turn !== playerColor && !winner;
+  const material = { w: whiteMaterial, b: blackMaterial };
+  const colorName = (color) => (color === "w" ? "White" : "Black");
+  const displayName = (color) =>
+    isAi ? (color === playerColor ? "You" : "Bio AI") : PLAYERS[color];
+
+  // Build-up towards the next infection, then the defence timer.
+  const infectionPercent = Math.round(
+    cyclePhase === "countdown"
+      ? (cycleMoves / MOVES_PER_CYCLE) * 100
+      : cyclePhase === "warning"
+        ? 100
+        : ((DEFENSE_MOVES - defenseMovesLeft) / DEFENSE_MOVES) * 100
+  );
+
+  const infectionText =
+    cyclePhase === "countdown"
+      ? `Next infection in: ${MOVES_PER_CYCLE - cycleMoves} moves`
+      : cyclePhase === "warning"
+        ? `Warning at ${warningSquare}: activates after this move`
+        : `Infection active: ${defenseMovesLeft} defence moves left`;
+
+  const turnText = winner
+    ? winner === "draw"
+      ? "Game drawn"
+      : `${PLAYERS[winner]} wins`
+    : aiThinking
+      ? "Bio AI is thinking"
+      : isAi
+        ? `Your turn: ${colorName(turn)}`
+        : `${PLAYERS[turn]}'s turn: ${colorName(turn)}`;
+
+  const isLowTime = (color) =>
+    Number.isFinite(time[color]) && time[color] <= 30;
+
+  const renderDuelSide = (color, position) => (
+    <div
+      className={`bio-duel-side bio-duel-side--${position} ${
+        turn === color && !winner ? "active" : ""
+      }`}
+    >
+      <span className={`bio-token bio-token--${color}`}>
+        <BioIcon name="rook" />
+      </span>
+
+      <span className="bio-duel-name">
+        {isAi && color !== playerColor ? "AI" : displayName(color)} (
+        {colorName(color)})
+      </span>
+
+      <span className={`bio-clock ${isLowTime(color) ? "low" : ""}`}>
+        <BioIcon name="clock" />
+        {formatTime(time[color])}
+      </span>
+    </div>
+  );
+
+  const infoCards = [
+    {
+      icon: "target",
+      label: "Game Objective",
+      value: winner ? "Game over" : "Survive the infection",
+      note: "Keep your pieces safe!",
+    },
+    { icon: "forward", label: "Move Count", value: plies },
+    { icon: "cycle", label: "Cycle", value: cycleNumber },
+    isAi && {
+      icon: "bars",
+      label: "AI Level",
+      value: `${aiLevel} · ${AI_LEVELS[aiLevel - 1].name}`,
+    },
+    { icon: "timer", label: "Time Control", value: timeOption.label },
+    {
+      icon: "gamepad",
+      label: "Game Mode",
+      value: isAi ? "Play vs AI" : "Local 2 Player",
+    },
+  ].filter(Boolean);
+
   return (
-    <div className="bio-root">
+    <div
+      ref={rootRef}
+      className={`bio-root bio-phase-${cyclePhase} ${
+        effectsOn ? "" : "bio-calm"
+      }`}
+    >
+      <div className="bio-ambient" aria-hidden="true">
+        {Array.from({ length: 18 }, (_, index) => (
+          <i
+            key={index}
+            style={{
+              left: `${(index * 37 + 5) % 100}%`,
+              width: `${3 + (index % 4)}px`,
+              height: `${3 + (index % 4)}px`,
+              animationDuration: `${11 + (index % 7) * 2}s`,
+              animationDelay: `-${(index * 1.7) % 14}s`,
+            }}
+          />
+        ))}
+      </div>
+
       <div className="bio-game">
-        <div className="bio-topbar">
-          <button onClick={backToGameModes}>
-            ← Back to Game Modes
-          </button>
+        <header className="bio-header">
+          <div className="bio-crumbs">
+            <BioIcon name="gamepad" />
+            <span>PLAY</span>
+            <span>/</span>
+            <strong>BIOCORRUPTION</strong>
+          </div>
 
-          <div className="bio-top-brand">☣ BioCorruption</div>
+          <div className="bio-header-tools">
+            <span className="bio-mode-pill">
+              <BioIcon name="biohazard" />
+              <span>Infection Mode</span>
+              <i />
+            </span>
 
-          <button onClick={() => startGame(playerColor)}>
-            ↻ Restart
-          </button>
+            <div className="bio-menu-wrap">
+              <button
+                type="button"
+                className="bio-gear"
+                onClick={() => setMenuOpen((open) => !open)}
+                aria-expanded={menuOpen}
+                aria-label="Match settings"
+              >
+                <BioIcon name="gear" />
+              </button>
+
+              {menuOpen && (
+                <div className="bio-menu">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      startGame(playerColor);
+                    }}
+                  >
+                    Restart match
+                  </button>
+
+                  <button type="button" onClick={toggleEffects}>
+                    Animations: {effectsOn ? "On" : "Off"}
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <button type="button" className="bio-exit" onClick={backToGameModes}>
+              <BioIcon name="exit" />
+              Exit
+            </button>
+          </div>
+        </header>
+
+        <div className="bio-duel">
+          {renderDuelSide(leftColor, "left")}
+
+          <span className="bio-emblem" aria-hidden="true">
+            <BioIcon name="biohazard" />
+          </span>
+
+          {renderDuelSide(rightColor, "right")}
         </div>
 
         <div className="bio-layout">
-          <aside className="bio-sidebar">
+          <aside className="bio-sidebar bio-left">
             <div
-              className={`bio-player ${
-                turn === "b" ? "active" : ""
+              className={`bio-card bio-player ${
+                turn === leftColor && !winner ? "active" : ""
               }`}
             >
-              <span className="bio-avatar">♚</span>
+              <span className="bio-avatar">
+                <BioIcon name="pawn" />
+              </span>
 
               <div>
-                <strong>Omega</strong>
-                <small>Black player</small>
+                <strong>
+                  {displayName(leftColor)} ({colorName(leftColor)})
+                </strong>
+                <small>
+                  <i className="bio-dot" />
+                  {isAi ? "Player" : "Player 1"}
+                </small>
               </div>
 
-              <b>{formatTime(time.b)}</b>
+              <span className="bio-lead" aria-hidden="true">
+                <BioIcon name="crown" />
+              </span>
             </div>
 
-            <div
-              className={`bio-player ${
-                turn === "w" ? "active" : ""
-              }`}
-            >
-              <span className="bio-avatar">♔</span>
+            <div className="bio-card bio-status">
+              <BioIcon name="biohazard" />
 
               <div>
-                <strong>Alpha</strong>
-                <small>White player</small>
-              </div>
+                <span className="bio-status-head">Infection Status</span>
 
-              <b>{formatTime(time.w)}</b>
-            </div>
+                <div
+                  className="bio-progress"
+                  role="progressbar"
+                  aria-label="Infection progress"
+                  aria-valuemin="0"
+                  aria-valuemax="100"
+                  aria-valuenow={infectionPercent}
+                >
+                  <i style={{ width: `${infectionPercent}%` }} />
+                </div>
 
-            <div className="bio-status">
-              <span>INFECTION STATUS</span>
-
-              <strong>
-                {corrupted.length} infected squares
-              </strong>
-
-              <div className="bio-progress">
-                <i
-                  style={{
-                    width: `${Math.min(
-                      100,
-                      (corrupted.length / 64) * 100
-                    )}%`,
-                  }}
-                />
+                <b className="bio-percent">{infectionPercent}%</b>
               </div>
             </div>
 
-            <div className="bio-material">
-              <span>WHITE MATERIAL</span>
-              <strong>{whiteMaterial}</strong>
-
-              <span>BLACK MATERIAL</span>
-              <strong>{blackMaterial}</strong>
+            <div className="bio-materials">
+              {["w", "b"].map((color) => (
+                <div className="bio-card bio-material" key={color}>
+                  <span>{colorName(color)} Material</span>
+                  <div>
+                    <span className={`bio-token bio-token--${color}`}>
+                      <BioIcon name="pawn" />
+                    </span>
+                    <strong key={material[color]} className="bio-pop-value">
+                      {material[color]}
+                    </strong>
+                  </div>
+                </div>
+              ))}
             </div>
+
+            <div className="bio-divider" aria-hidden="true" />
 
             <div className="bio-actions">
               <button onClick={resign} disabled={!!winner}>
+                <BioIcon name="flag" />
                 Resign
               </button>
 
@@ -1308,48 +1411,23 @@ export default function BioCorruption({ onBack }) {
                   (gameMode === "ai" && turn !== playerColor)
                 }
               >
+                <BioIcon name="handshake" />
                 Offer Draw
               </button>
 
-              <button
-                onClick={undoMove}
-                disabled={!canUndo}
-              >
+              <button onClick={undoMove} disabled={!canUndo}>
+                <BioIcon name="undo" />
                 Undo Move
               </button>
 
               <button onClick={() => setChatOpen((open) => !open)}>
+                <BioIcon name="chat" />
                 {chatOpen ? "Close Chat" : "Chat"}
               </button>
             </div>
           </aside>
 
           <main className="bio-board-area">
-            <div className="bio-turn">
-              {winner
-                ? winner === "draw"
-                  ? "DRAW"
-                  : `${PLAYERS[winner]} WINS`
-                : gameMode === "ai" && turn !== playerColor
-                  ? `${currentPlayerName} (AI) is thinking…`
-                  : `${currentPlayerName}'s turn`}
-
-              {winner && !resultOpen && (
-                <>
-                  <button
-                    className="bio-reopen"
-                    onClick={() => setResultOpen(true)}
-                  >
-                    Result
-                  </button>
-
-                  <button className="bio-reopen" onClick={rematch}>
-                    ↻ Rematch
-                  </button>
-                </>
-              )}
-            </div>
-
             {notice && <div className="bio-notice">{notice}</div>}
 
             <div className="bio-board-frame">
@@ -1385,104 +1463,56 @@ export default function BioCorruption({ onBack }) {
                   </div>
                 </div>
               )}
-
-              <div className="bio-corruption-overlay">
-                {cyclePhase === "warning" && warningSquare && (
-                  <span>
-                    ⚠ Warning at {warningSquare} — infection activates
-                    after the next move
-                  </span>
-                )}
-
-                {cyclePhase === "defense" && (
-                  <span>
-                    ☣ Infection active — {defenseMovesLeft} defence
-                    moves remaining
-                  </span>
-                )}
-
-                {cyclePhase === "countdown" && (
-                  <span>
-                    {phaseLabel} · Cycle {cycleNumber}
-                  </span>
-                )}
-              </div>
             </div>
 
             {lastTransformation.length > 0 && (
-              <div className="bio-log">
-                <strong>Last transformation</strong>
-
-                <p>
-                  {lastTransformation.length} piece(s) changed team.
-                </p>
-
-                <small>
-                  Pieces can change back in a future infection cycle.
-                </small>
+              <div className="bio-toast" key={cycleNumber} role="status">
+                <strong>
+                  {lastTransformation.length} piece(s) changed team
+                </strong>
+                <small>They can change back in a future infection cycle.</small>
               </div>
             )}
-
           </main>
 
           <aside className="bio-sidebar bio-right">
-            <div className="bio-log">
-              <span>GAME STATUS</span>
-
-              <h3>
-                {winner ? "Game over" : "Survive the infection"}
-              </h3>
-
-              <p>{phaseLabel}</p>
-
-              {warningSquare && cyclePhase === "warning" && (
-                <p>Warning square: {warningSquare}</p>
-              )}
-
-              {cyclePhase === "defense" && (
-                <p>
-                  Keep your pieces out of the infected zone before
-                  the defence timer ends.
-                </p>
-              )}
-            </div>
-
-            <div className="bio-log">
-              <span>MOVE COUNT</span>
-              <strong>{plies}</strong>
-            </div>
-
-            <div className="bio-log">
-              <span>CYCLE</span>
-              <strong>{cycleNumber}</strong>
-            </div>
-
-            {gameMode === "ai" && (
-              <div className="bio-log">
-                <span>AI LEVEL</span>
-                <strong>
-                  {aiLevel} · {AI_LEVELS[aiLevel - 1].name}
-                </strong>
+            {infoCards.map((card) => (
+              <div className="bio-card bio-info" key={card.label}>
+                <BioIcon name={card.icon} />
+                <div>
+                  <span>{card.label}</span>
+                  <strong key={card.value} className="bio-pop-value">
+                    {card.value}
+                  </strong>
+                  {card.note && <em>{card.note}</em>}
+                </div>
               </div>
-            )}
-
-            <div className="bio-log">
-              <span>TIME CONTROL</span>
-              <strong>{timeOption.label}</strong>
-            </div>
-
-            <div className="bio-log">
-              <span>GAME MODE</span>
-              <strong>
-                {gameMode === "ai"
-                  ? "Play vs AI"
-                  : gameMode === "friend"
-                    ? "Local 2 Player"
-                    : "Online Multiplayer"}
-              </strong>
-            </div>
+            ))}
           </aside>
         </div>
+
+        <footer className="bio-footer">
+          <span className="bio-footer-turn" role="status">
+            <i className={`bio-dot ${aiThinking ? "thinking" : ""}`} />
+            {turnText}
+          </span>
+
+          <span className="bio-footer-infection">
+            <BioIcon name="biohazard" />
+            {winner ? winReason : infectionText}
+          </span>
+
+          {winner && !resultOpen && (
+            <span className="bio-footer-actions">
+              <button className="bio-reopen" onClick={() => setResultOpen(true)}>
+                Result
+              </button>
+              <button className="bio-reopen" onClick={rematch}>
+                Rematch
+              </button>
+            </span>
+          )}
+        </footer>
 
 
         {winner && resultOpen && (

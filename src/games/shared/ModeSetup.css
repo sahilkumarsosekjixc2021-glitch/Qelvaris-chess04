@@ -1,0 +1,179 @@
+@import url("https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap");
+
+/* ==========================================================
+   MODE SETUP: shared setup screen. Colors come from
+   --ms-accent, --ms-base and --ms-bg (set by ModeSetup.jsx).
+   ========================================================== */
+
+.ms-root.ms-root{
+  --ms-gold:#f2b64b;
+  --ms-text:#eef3f8;
+  --ms-muted:#aebccb;
+  --ms-edge:color-mix(in srgb,var(--ms-accent) 38%,transparent);
+  --ms-soft:color-mix(in srgb,var(--ms-accent) 14%,transparent);
+  --ms-panel:linear-gradient(160deg,color-mix(in srgb,var(--ms-base) 90%,transparent),color-mix(in srgb,var(--ms-base) 62%,rgba(0,0,0,.95)));
+  box-sizing:border-box;position:relative;width:100%;min-height:100vh;padding:0 14px 20px;
+  background:var(--ms-base) var(--ms-bg) center/cover no-repeat;
+  color:var(--ms-text);font-family:"Source Sans 3","Segoe UI",system-ui,sans-serif;text-align:left;
+}
+.ms-root.ms-root *{box-sizing:border-box}
+.ms-root.ms-root button{margin:0;font-family:inherit;line-height:1.2;letter-spacing:normal;text-transform:none;cursor:pointer}
+.ms-root.ms-root button:focus-visible,.ms-root.ms-root input:focus-visible{outline:2px solid var(--ms-accent);outline-offset:2px}
+.ms-root.ms-root svg{flex:none;width:24px;height:24px}
+.ms-root .ms-stage{max-width:1500px;margin:0 auto}
+
+/* header */
+.ms-root .ms-header{position:relative;z-index:20;display:flex;align-items:center;gap:10px;min-height:64px}
+.ms-root .ms-crumbs{display:flex;align-items:center;gap:12px;margin-right:auto;font-size:16px;font-weight:600;white-space:nowrap}
+.ms-root.ms-root .ms-crumbs button{padding:0;color:inherit;background:none;border:0;font-size:inherit;font-weight:inherit}
+.ms-root .ms-crumbs span,.ms-root .ms-crumbs strong{color:var(--ms-accent);font-weight:700}
+.ms-root .ms-pill{
+  display:flex;align-items:center;justify-content:center;gap:10px;height:44px;padding:0 18px;
+  background:var(--ms-panel);border:1px solid var(--ms-accent);border-radius:99px;
+  box-shadow:0 0 16px var(--ms-soft),inset 0 0 14px var(--ms-soft);font-size:16px;font-weight:700;white-space:nowrap;
+}
+.ms-root .ms-pill svg{color:var(--ms-accent)}
+.ms-root .ms-menu-wrap{position:relative}
+.ms-root.ms-root .ms-gear{display:grid;place-items:center;width:44px;height:44px;padding:0;color:var(--ms-gold);background:var(--ms-panel);border:1px solid var(--ms-edge);border-radius:50%;transition:.2s ease}
+.ms-root .ms-gear svg{transition:transform .4s ease}
+.ms-root .ms-gear:hover svg,.ms-root .ms-gear[aria-expanded="true"] svg{transform:rotate(80deg)}
+.ms-root .ms-menu{position:absolute;top:calc(100% + 8px);right:0;z-index:30;display:grid;gap:4px;width:220px;padding:8px;background:var(--ms-base);border:1px solid var(--ms-edge);border-radius:12px;box-shadow:0 18px 40px rgba(0,0,0,.65)}
+.ms-root.ms-root .ms-menu button{padding:10px 12px;color:var(--ms-text);background:transparent;border:0;border-radius:8px;font-size:14px;text-align:left}
+.ms-root.ms-root .ms-menu button:hover{background:rgba(255,255,255,.08)}
+.ms-root.ms-root .ms-exit{display:flex;align-items:center;justify-content:center;gap:9px;height:44px;padding:0 18px;color:#ffd88c;background:rgba(22,18,12,.82);border:1px solid rgba(242,182,75,.6);border-radius:10px;font-size:17px;font-weight:700;transition:.2s ease}
+.ms-root.ms-root .ms-exit:hover,.ms-root.ms-root .ms-gear:hover{border-color:var(--ms-gold);box-shadow:0 0 14px rgba(242,182,75,.3)}
+
+/* columns + panels */
+.ms-root .ms-grid{display:grid;grid-template-columns:minmax(220px,300px) minmax(0,1fr) minmax(220px,280px);gap:16px;align-items:start}
+.ms-root .ms-left,.ms-root .ms-right{display:flex;flex-direction:column;gap:12px;min-width:0}
+.ms-root .ms-panel{
+  min-width:0;padding:14px 18px;background:var(--ms-panel);border:1px solid var(--ms-edge);border-radius:14px;
+  box-shadow:0 14px 30px rgba(0,0,0,.45),inset 0 0 22px var(--ms-soft);animation:ms-rise .45s ease-out backwards;
+}
+.ms-root .ms-left>:nth-child(2),.ms-root .ms-right>:nth-child(2){animation-delay:.06s}
+.ms-root .ms-main{padding:18px 28px 22px;animation-delay:.04s}
+.ms-root .ms-panel h3{margin:0 0 10px;color:var(--ms-accent);font-size:15px;font-weight:700;line-height:1.3;letter-spacing:.05em;text-transform:uppercase}
+.ms-root .ms-objective{display:flex;align-items:center;gap:18px}
+.ms-root .ms-objective svg{width:48px;height:48px;color:var(--ms-accent)}
+.ms-root .ms-objective p{margin:0;font-size:17px;line-height:1.35}
+.ms-root .ms-rules ul{display:grid;gap:10px;margin:0;padding:0 0 4px 18px;font-size:16px;line-height:1.4}
+.ms-root .ms-rules li::marker{color:var(--ms-accent)}
+
+/* main card */
+.ms-root h1{margin:0 0 14px;color:#fff;font-family:inherit;font-size:30px;font-weight:700;line-height:1.2;letter-spacing:normal;text-align:center}
+.ms-root .ms-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;background:rgba(0,0,0,.3);border:1px solid var(--ms-soft);border-radius:14px}
+.ms-root.ms-root .ms-tabs button{height:44px;color:var(--ms-muted);background:none;border:1px solid transparent;border-radius:10px;font-size:16px;font-weight:700;transition:.2s ease}
+.ms-root.ms-root .ms-tabs button[aria-selected="true"]{color:var(--ms-accent);background:var(--ms-soft);border-color:var(--ms-accent)}
+.ms-root .ms-field{margin-top:18px}
+.ms-root .ms-label{display:block;margin:0 0 8px;color:var(--ms-accent);font-size:13px;font-weight:700;line-height:1.3;letter-spacing:.14em;text-transform:uppercase}
+.ms-root .ms-sides{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.ms-root.ms-root .ms-sides button{display:grid;justify-items:center;align-content:center;gap:8px;padding:12px 4px;color:var(--ms-text);background:rgba(255,255,255,.04);border:1px solid var(--ms-soft);border-radius:16px;font-size:16px;font-weight:700;transition:.2s ease}
+.ms-root.ms-root .ms-sides button:hover{border-color:var(--ms-edge);transform:translateY(-2px)}
+.ms-root.ms-root .ms-sides button[aria-pressed="true"]{border-color:var(--ms-gold);background:rgba(242,182,75,.08);box-shadow:0 0 0 3px rgba(242,182,75,.12)}
+.ms-root .ms-art{display:flex;justify-content:center;height:76px}
+.ms-root .ms-art img{width:auto;height:100%;filter:drop-shadow(0 4px 8px rgba(0,0,0,.6))}
+.ms-root .ms-art img+img{margin-left:-18px}
+.ms-root .ms-times{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.ms-root.ms-root .ms-times button{height:42px;padding:0 4px;color:var(--ms-text);background:rgba(255,255,255,.04);border:1px solid var(--ms-soft);border-radius:99px;font-size:15px;font-weight:700;white-space:nowrap;transition:.2s ease}
+.ms-root.ms-root .ms-times button:hover{border-color:var(--ms-edge)}
+.ms-root.ms-root .ms-times button[aria-pressed="true"]{color:#211607;background:linear-gradient(135deg,#f7c45f,#d99a32);border-color:#e6aa44}
+.ms-root .ms-level{display:grid;gap:10px;margin-top:18px;padding-top:14px;border-top:1px dashed var(--ms-edge)}
+.ms-root .ms-level-row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.ms-root .ms-level-row .ms-label{margin:0}
+.ms-root .ms-level-row strong{color:#fff;font-size:17px}
+.ms-root .ms-level input{width:100%;margin:0;accent-color:var(--ms-gold)}
+.ms-root .ms-level p{margin:0;color:var(--ms-muted);font-size:15px;line-height:1.5}
+
+/* right column */
+.ms-root .ms-summary dl{margin:0}
+.ms-root .ms-summary dl div{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 0;border-top:1px solid var(--ms-soft)}
+.ms-root .ms-summary dl div:first-child{border-top:0}
+.ms-root .ms-summary dt{color:var(--ms-muted);font-size:15px}
+.ms-root .ms-summary dd{margin:0;color:#fff;font-size:17px;font-weight:700;text-align:right}
+.ms-root .ms-themes>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ms-root.ms-root .ms-themes button{display:grid;justify-items:center;gap:6px;min-width:0;padding:8px 2px 6px;color:var(--ms-muted);background:rgba(255,255,255,.04);border:1px solid var(--ms-soft);border-radius:10px;font-size:13px;font-weight:600;transition:.2s ease}
+.ms-root.ms-root .ms-themes button:hover{color:#fff;border-color:var(--ms-edge)}
+.ms-root.ms-root .ms-themes button[aria-pressed="true"]{color:#fff;border-color:var(--ms-accent);box-shadow:0 0 0 1px var(--ms-accent),0 0 12px var(--ms-soft)}
+.ms-root .ms-themes button span{display:block;width:46px;height:46px;border-radius:6px;box-shadow:0 3px 8px rgba(0,0,0,.45);background:conic-gradient(var(--sw-d) 25%,var(--sw-l) 0 50%,var(--sw-d) 0 75%,var(--sw-l) 0) 0 0/50% 50%}
+.ms-root.ms-root .ms-start{width:100%;min-height:60px;color:#211607;background:linear-gradient(135deg,#f7c45f,#d99a32);border:1px solid #e6aa44;border-radius:12px;box-shadow:0 10px 26px rgba(217,154,50,.25);font-size:20px;font-weight:700;transition:transform .2s,box-shadow .2s;animation:ms-rise .45s .12s ease-out backwards}
+.ms-root.ms-root .ms-start:hover{transform:translateY(-2px);box-shadow:0 14px 32px rgba(217,154,50,.4)}
+
+@keyframes ms-rise{from{opacity:0;transform:translateY(10px)}}
+
+/* tablet / mobile */
+@media (max-width:1050px){
+  .ms-root .ms-grid{grid-template-columns:minmax(0,1fr);max-width:680px;margin:0 auto}
+  .ms-root .ms-main{order:1}
+  .ms-root .ms-right{order:2}
+  .ms-root .ms-left{order:3}
+}
+@media (max-width:640px){
+  .ms-root.ms-root{padding:0 10px 18px}
+  .ms-root .ms-pill{display:none}
+  .ms-root .ms-crumbs{gap:7px;font-size:13px}
+  .ms-root .ms-main{padding:16px 14px}
+  .ms-root .ms-times{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .ms-root .ms-art{height:60px}
+}
+
+/* desktop: one screen, --u = one design pixel (1672 x 941) */
+@media (min-width:1051px){
+  .ms-root.ms-root{--u:min(calc(var(--ms-w,100vw)/1672),calc(var(--ms-h,100vh)/941));display:grid;place-items:center;height:var(--ms-h,100vh);min-height:0;padding:0}
+  .ms-root .ms-stage{position:relative;width:calc(1672*var(--u));height:calc(941*var(--u));max-width:none;margin:0}
+  .ms-root.ms-root svg{width:calc(24*var(--u));height:calc(24*var(--u))}
+  .ms-root .ms-grid{display:contents}
+
+  .ms-root .ms-header{position:absolute;inset:0 0 auto 0;display:block;height:calc(78*var(--u));min-height:0}
+  .ms-root .ms-header>*{position:absolute;top:calc(16*var(--u));height:calc(52*var(--u))}
+  .ms-root .ms-crumbs{left:calc(48*var(--u));gap:calc(20*var(--u));font-size:calc(20*var(--u))}
+  .ms-root.ms-root .ms-crumbs svg{width:calc(34*var(--u));height:calc(34*var(--u))}
+  .ms-root .ms-pill{right:calc(300*var(--u));min-width:calc(194*var(--u));padding:0 calc(22*var(--u));gap:calc(14*var(--u));font-size:calc(20*var(--u))}
+  .ms-root.ms-root .ms-pill svg{width:calc(36*var(--u));height:calc(36*var(--u))}
+  .ms-root .ms-menu-wrap{left:calc(1438*var(--u));width:calc(52*var(--u))}
+  .ms-root.ms-root .ms-gear{width:calc(52*var(--u));height:calc(52*var(--u))}
+  .ms-root.ms-root .ms-gear svg{width:calc(32*var(--u));height:calc(32*var(--u))}
+  .ms-root.ms-root .ms-exit{left:calc(1525*var(--u));width:calc(111*var(--u));padding:0;gap:calc(10*var(--u));font-size:calc(20*var(--u))}
+  .ms-root.ms-root .ms-exit svg{width:calc(30*var(--u));height:calc(30*var(--u))}
+
+  .ms-root .ms-left,.ms-root .ms-right{position:absolute;top:calc(115*var(--u));gap:calc(16*var(--u))}
+  .ms-root .ms-left{left:calc(48*var(--u));width:calc(330*var(--u))}
+  .ms-root .ms-right{left:calc(1332*var(--u));width:calc(304*var(--u))}
+  .ms-root .ms-panel{padding:calc(18*var(--u)) calc(24*var(--u));border-radius:calc(16*var(--u))}
+  .ms-root .ms-panel h3{margin-bottom:calc(10*var(--u));font-size:calc(18*var(--u))}
+  .ms-root .ms-objective{gap:calc(22*var(--u))}
+  .ms-root.ms-root .ms-objective svg{width:calc(52*var(--u));height:calc(52*var(--u))}
+  .ms-root .ms-objective p{font-size:calc(19*var(--u))}
+  .ms-root .ms-rules ul{gap:calc(14*var(--u));padding-left:calc(20*var(--u));font-size:calc(19*var(--u))}
+
+  .ms-root .ms-main{display:flex;flex-direction:column;justify-content:center;position:absolute;left:calc(431*var(--u));top:calc(115*var(--u));width:calc(850*var(--u));height:calc(782*var(--u));padding:calc(28*var(--u)) calc(48*var(--u));border-radius:calc(18*var(--u))}
+  .ms-root h1{margin-bottom:calc(22*var(--u));font-size:calc(40*var(--u))}
+  .ms-root .ms-tabs{padding:calc(5*var(--u))}
+  .ms-root.ms-root .ms-tabs button{height:calc(52*var(--u));font-size:calc(21*var(--u))}
+  .ms-root .ms-field{margin-top:calc(26*var(--u))}
+  .ms-root .ms-label{margin-bottom:calc(12*var(--u));font-size:calc(16*var(--u))}
+  .ms-root .ms-sides{gap:calc(16*var(--u))}
+  .ms-root.ms-root .ms-sides button{height:calc(172*var(--u));padding:0;gap:calc(10*var(--u));font-size:calc(21*var(--u))}
+  .ms-root .ms-art{height:calc(104*var(--u))}
+  .ms-root .ms-art img+img{margin-left:calc(-24*var(--u))}
+  .ms-root .ms-times{gap:calc(12*var(--u))}
+  .ms-root.ms-root .ms-times button{height:calc(50*var(--u));font-size:calc(19*var(--u))}
+  .ms-root .ms-level{gap:calc(16*var(--u));margin-top:calc(28*var(--u));padding-top:calc(22*var(--u))}
+  .ms-root .ms-level-row strong{font-size:calc(22*var(--u))}
+  .ms-root .ms-level input{height:calc(24*var(--u))}
+  .ms-root .ms-level p{font-size:calc(18*var(--u))}
+
+  .ms-root .ms-summary{padding-bottom:calc(10*var(--u))}
+  .ms-root .ms-summary dl div{height:calc(66*var(--u));padding:0}
+  .ms-root .ms-summary dt{font-size:calc(17*var(--u))}
+  .ms-root .ms-summary dd{font-size:calc(20*var(--u))}
+  .ms-root .ms-themes{padding:calc(16*var(--u)) calc(18*var(--u)) calc(18*var(--u))}
+  .ms-root .ms-themes>div{gap:calc(10*var(--u))}
+  .ms-root.ms-root .ms-themes button{padding:calc(9*var(--u)) 0 calc(7*var(--u));gap:calc(7*var(--u));font-size:calc(15*var(--u))}
+  .ms-root .ms-themes button span{width:calc(52*var(--u));height:calc(52*var(--u))}
+  .ms-root.ms-root .ms-start{min-height:0;height:calc(70*var(--u));font-size:calc(24*var(--u))}
+}
+
+.ms-root.ms-calm *{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion:reduce){
+  .ms-root.ms-root *{animation:none!important;transition:none!important}
+}

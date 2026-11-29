@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { getSetting, setSetting, dbAll } from "../../storage";
 import { LANGS, getLang, setLang, useT } from "../../i18n/i18n";
 import { track } from "../telemetry/track";
-import { COACH_OPEN_KEY } from "../blindspot/blindspot";
 import { GOALS, LEVELS, firstStep } from "./flow.js";
 import { ot } from "./strings";
 import "./onboarding.css";
@@ -42,18 +41,12 @@ export default function Onboarding() {
     setShow(false);
     if (action === "lesson") {
       const f = firstStep(level, goal);
-      if (f.type === "lesson") {
-        try { sessionStorage.setItem(COACH_OPEN_KEY, JSON.stringify({ courseId: f.course, lessonId: f.lesson })); } catch { /* ignore */ }
-        window.dispatchEvent(new CustomEvent("qelvaris-navigate", { detail: "Coach" }));
-      } else {
-        window.dispatchEvent(new CustomEvent("qelvaris-navigate", { detail: f.page }));
-      }
+      window.dispatchEvent(new CustomEvent("qelvaris-navigate", { detail: f.page }));
     } else if (action === "import") {
       window.dispatchEvent(new CustomEvent("qelvaris-navigate", { detail: "Connect" }));
     }
   }
 
-  const f = firstStep(level, goal);
   const Option = ({ on, onClick, title, desc }) => (
     <button type="button" className={`ob__opt ${on ? "is-on" : ""}`} onClick={onClick} aria-pressed={on}>
       <b>{title}</b>{desc && <span>{desc}</span>}
@@ -88,8 +81,8 @@ export default function Onboarding() {
         )}
         {step === 4 && (
           <div className="ob__grid">
-            <p className="ob__sub">{f.type === "lesson" ? ot("readyLesson") : ot("readyPlay")}</p>
-            <button type="button" className="ob__primary" onClick={() => finish("lesson")}>{f.type === "lesson" ? ot("startLesson") : ot("startPlay")}</button>
+            <p className="ob__sub">{ot("readyPlay")}</p>
+            <button type="button" className="ob__primary" onClick={() => finish("lesson")}>{ot("startPlay")}</button>
             <button type="button" className="ob__ghost" onClick={() => finish("import")}>{ot("importGames")}</button>
             <p className="ob__hint">{ot("importHint")}</p>
           </div>

@@ -58,7 +58,7 @@ export default function RogueResult({ result, cfg, onRematch, onNew, onHome, onT
         <label className="rs-sw"><input type="checkbox" checked={swap} onChange={(e) => setSwap(e.target.checked)} /> Swap colors</label>
         <div className="rs-two">
           <button className="rs-alt" onClick={onNew}>New game</button>
-          <button className="rs-alt" onClick={onHome}>Home</button>
+          <button className="rs-alt" onClick={onHome}>Game modes</button>
           <button className="rs-alt wide" onClick={copy}>Copy PGN</button>
         </div>
       </div>

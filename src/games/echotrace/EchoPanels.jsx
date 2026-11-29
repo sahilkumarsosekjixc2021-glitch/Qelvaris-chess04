@@ -1,29 +1,25 @@
 import { useEffect, useState } from "react";
 import { PIECE_GLYPH, PIECE_NAMES } from "./echoConfig";
 import { SOUND_IDENTITIES, playEchoSound } from "./echoSound";
+import EchoIcon from "./EchoIcons";
 
-export function PlayerPanel({ name, rating, you, active, note, capturedCount }) {
-  return (
-    <div className={`ec-player ${active ? "active" : ""}`}>
-      <div className="ec-avatar">{you ? "\u2654" : "?"}</div>
-      <div className="ec-player-info">
-        <b>{name}</b>
-        <small>{rating ? `Rating ${rating}` : "Unrated"}</small>
-      </div>
-      <div className="ec-player-note">
-        <span>{note}</span>
-        {capturedCount > 0 && <em>{capturedCount} captured</em>}
-      </div>
-    </div>
-  );
+export function formatTime(seconds) {
+  if (!Number.isFinite(seconds)) return "∞";
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 }
 
-export function TurnIndicator({ status, isMyTurn, message }) {
-  const text = status.over ? status.text : isMyTurn ? "YOUR TURN" : "OPPONENT IS MOVING";
+export function DuelSide({ name, color, note, time, active, side }) {
   return (
-    <div className="ec-status">
-      <span className={`ec-pill ${status.over ? "over" : isMyTurn ? "you" : "them"}`}>{text}</span>
-      {message && <p className="ec-msg">{message}</p>}
+    <div className={`ec-duel-side ec-duel-side--${side}${active ? " is-active" : ""}`}>
+      <span className={`ec-token ec-token--${color}`} aria-hidden="true">{color === "w" ? "♔" : "♚"}{"︎"}</span>
+      <span className="ec-duel-name">
+        <b>{name}</b>
+        <small>{note}</small>
+      </span>
+      <span className={`ec-clock${Number.isFinite(time) && time <= 30 ? " is-low" : ""}`}>
+        <EchoIcon name="clock" />
+        {formatTime(time)}
+      </span>
     </div>
   );
 }
@@ -31,26 +27,42 @@ export function TurnIndicator({ status, isMyTurn, message }) {
 export function SoundIndicator({ event, on, onToggle, reveal }) {
   const [live, setLive] = useState(false);
   useEffect(() => {
-    if (!event) return undefined;
+    if (!event) {
+      setLive(false);
+      return undefined;
+    }
     setLive(true);
-    const t = setTimeout(() => setLive(false), 1500);
+    const t = setTimeout(() => setLive(false), 1800);
     return () => clearTimeout(t);
-  }, [event && event.id]); // eslint-disable-line
+  }, [event?.id]); // eslint-disable-line
+
+  const playing = live && Boolean(event); // the echo is cleared before the timer resets
+  const heard = event && (reveal ? `${PIECE_NAMES[event.piece]} sound` : "A move");
 
   return (
-    <section className="ec-card">
+    <section className="ec-card ec-radar-card">
       <div className="ec-card-head">
         <h3>Sound feedback</h3>
-        <button className={`ec-toggle ${on ? "on" : ""}`} onClick={onToggle} aria-pressed={on}>{on ? "Sound on" : "Sound off"}</button>
+        <button type="button" className={`ec-toggle${on ? " on" : ""}`} onClick={onToggle} aria-pressed={on}>
+          <EchoIcon name={on ? "sound" : "mute"} />
+          {on ? "On" : "Off"}
+        </button>
       </div>
-      <div className={`ec-sound ${live ? "live" : ""}`}>
-        <div className="ec-bars">{[0, 1, 2, 3, 4].map((i) => <i key={i} style={{ animationDelay: `${i * 90}ms` }} />)}</div>
-        <p>{live ? (reveal ? `Echo detected: ${PIECE_NAMES[event.piece]} sound` : "Echo detected") : "Listening for opponent moves..."}</p>
+
+      <div className={`ec-radar${playing ? " live" : ""}`}>
+        <i /><i /><i />
+        <b aria-hidden="true">{playing && reveal ? PIECE_GLYPH[event.piece] : "?"}</b>
       </div>
+
+      <p className="ec-heard" role="status">
+        {playing ? `Echo detected: ${heard}` : heard ? `Last echo: ${heard}` : "Listening for opponent moves..."}
+      </p>
+
       <div className="ec-sound-list">
         {Object.keys(SOUND_IDENTITIES).map((t) => (
-          <button key={t} title={`Preview ${PIECE_NAMES[t]} sound`} onClick={() => playEchoSound(t, on)}>
-            <span>{PIECE_GLYPH[t]}</span><small>{SOUND_IDENTITIES[t].label}</small>
+          <button type="button" key={t} title={`Preview ${PIECE_NAMES[t]} sound`} onClick={() => playEchoSound(t, on)}>
+            <span>{PIECE_GLYPH[t]}</span>
+            <small>{SOUND_IDENTITIES[t].label}</small>
           </button>
         ))}
       </div>
@@ -58,52 +70,73 @@ export function SoundIndicator({ event, on, onToggle, reveal }) {
   );
 }
 
-function Swatch({ opacity, knight }) {
+function Swatch({ opacity = 1, knight }) {
   return (
-    <svg viewBox="0 0 2 1" className={`ec-fp ${knight ? "ec-fp--knight" : "ec-fp--normal"}`} style={{ opacity }}>
+    <svg viewBox="0 0 2 1" className={`ec-fp ${knight ? "ec-fp--knight" : "ec-fp--normal"}`} style={{ opacity }} aria-hidden="true">
       {knight ? (
         <>
-          <circle className="ec-ring" cx=".4" cy=".5" r=".28" /><circle className="ec-ring" cx="1.6" cy=".5" r=".28" />
-          <path className="ec-arc" d="M.4 .5Q1 -.3 1.6 .5" />
+          <circle className="ec-ring" cx=".4" cy=".65" r=".22" />
+          <circle className="ec-ring" cx="1.6" cy=".65" r=".22" />
+          <path className="ec-arc" d="M.4 .65Q1 -.25 1.6 .65" />
         </>
       ) : (
-        <>
-          <g className="ec-feet"><ellipse cx=".5" cy=".38" rx=".07" ry=".13" /><ellipse cx=".7" cy=".6" rx=".07" ry=".13" /></g>
-          <g className="ec-feet"><ellipse cx="1.1" cy=".38" rx=".07" ry=".13" /><ellipse cx="1.3" cy=".6" rx=".07" ry=".13" /></g>
-        </>
+        <g className="ec-feet">
+          {[[0.4, 0.36], [0.62, 0.62], [1.2, 0.36], [1.42, 0.62]].map(([x, y]) => (
+            <ellipse key={x} cx={x} cy={y} rx=".08" ry=".15" />
+          ))}
+        </g>
       )}
     </svg>
   );
 }
 
 export function FootprintLegend({ config }) {
-  const st = config.footprints.stages;
   return (
-    <section className="ec-card">
+    <section className="ec-card ec-legend-card">
       <h3>Footprint legend</h3>
       <ul className="ec-legend">
-        {st.map((s) => (
-          <li key={s.name}><Swatch opacity={s.opacity} /><span><b>{s.name}</b> {s.maxAge === 0 ? "just moved" : `${s.maxAge} ply ago`}</span></li>
+        {config.footprints.stages.map((s) => (
+          <li key={s.name}>
+            <Swatch opacity={s.opacity} />
+            <b>{s.name}</b>
+            <span>{s.maxAge === 0 ? "just moved" : `${s.maxAge} ply ago`}</span>
+          </li>
         ))}
-        <li><Swatch knight opacity={1} /><span><b>Knight</b> jump arc, no trail</span></li>
-        <li><span className="ec-gone">Gone</span><span>fully erased, no memory</span></li>
+        <li>
+          <Swatch knight />
+          <b>knight</b>
+          <span>jump arc</span>
+        </li>
       </ul>
     </section>
   );
 }
 
-export function EchoHistory({ log, revealSquares }) {
-  let you = 0;
+/* Shows your own moves in full; the opponent's moves only as sounds. */
+export function EchoHistory({ log, viewer, reveal, over }) {
+  const [list, setList] = useState(null);
+  useEffect(() => {
+    if (list) list.scrollTop = list.scrollHeight;
+  }, [list, log.length]);
+
   return (
-    <section className="ec-card">
+    <section className="ec-card ec-history-card">
       <h3>Move &amp; echo history</h3>
-      <ol className="ec-history">
+      <ol className="ec-history" ref={setList}>
         {log.length === 0 && <li className="empty">No moves yet.</li>}
         {log.map((e, i) => {
-          if (e.side === "you") you += 1;
+          const open = over || e.color === viewer;
           return (
-            <li key={i} className={e.side}>
-              {e.side === "you" ? <><b>{you}.</b> {e.san}</> : <><span>{PIECE_GLYPH[e.piece]}</span> Echo: {PIECE_NAMES[e.piece]} sound{e.capture ? " (impact)" : ""}{revealSquares ? "" : ""}</>}
+            <li key={i} className={e.color === viewer ? "you" : "echo"}>
+              <span>{Math.floor(i / 2) + 1}{e.color === "w" ? "." : "…"}</span>
+              {open ? (
+                <b>{e.san}</b>
+              ) : (
+                <b>
+                  {reveal ? `${PIECE_GLYPH[e.piece]} ${PIECE_NAMES[e.piece]} sound` : "Echo detected"}
+                  {e.capture ? " (impact)" : ""}
+                </b>
+              )}
             </li>
           );
         })}
@@ -112,13 +145,20 @@ export function EchoHistory({ log, revealSquares }) {
   );
 }
 
-export function CapturedTray({ captured }) {
-  const row = (list) => (list.length ? list.map((t, i) => <span key={i}>{PIECE_GLYPH[t]}</span>) : <em>none</em>);
+export function CapturedTray({ captured, viewer }) {
+  const rows = [
+    ["You captured", captured[viewer]],
+    ["You lost", captured[viewer === "w" ? "b" : "w"]],
+  ];
   return (
-    <section className="ec-card">
+    <section className="ec-card ec-captured">
       <h3>Captured pieces</h3>
-      <div className="ec-cap"><small>You captured</small><div>{row(captured.mine)}</div></div>
-      <div className="ec-cap"><small>You lost</small><div>{row(captured.lost)}</div></div>
+      {rows.map(([label, list]) => (
+        <div className="ec-cap" key={label}>
+          <small>{label}</small>
+          <div>{list.length ? list.map((t, i) => <span key={i}>{PIECE_GLYPH[t]}</span>) : <em>none</em>}</div>
+        </div>
+      ))}
     </section>
   );
 }

@@ -1,0 +1,11 @@
+.wk-card { display: grid; gap: 10px; }
+.wk-eyebrow { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; font-weight: 800; color: var(--qt-cyan, #4fd1c5); }
+.wk-main { margin: 0; font-size: 16px; font-weight: 700; color: var(--qt-text, #eef1f6); }
+.wk-main.is-good { color: var(--qt-green, #61d69a); }
+.wk-main.is-bad { color: var(--qt-red, #ff7d7d); }
+.wk-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; margin: 0; }
+.wk-grid > div { background: var(--qt-inset, rgba(5,10,18,.5)); border: 1px solid var(--qt-edge-soft, rgba(130,170,190,.13)); border-radius: 12px; padding: 10px 12px; }
+.wk-grid dt { font-size: 11px; color: var(--qt-faint, #6d788c); text-transform: uppercase; letter-spacing: .08em; }
+.wk-grid dd { margin: 4px 0 0; font-size: 14px; color: var(--qt-text, #eef1f6); }
+.wk-fine { margin: 0; font-size: 12px; color: var(--qt-faint, #6d788c); }
+@media (max-width: 640px) { .wk-grid { grid-template-columns: 1fr; } }

@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import BitBoard from "../../BitBoard";
+import BitBoard from "./BitBoard";
+import BitIcon from "./BitIcons";
+import ModeSetup from "../shared/ModeSetup";
+import setupBackground from "./assets/bit-bg.webp";
 
 import {
   createInitialBoard,
@@ -39,6 +42,7 @@ const AI_LEVEL_HINTS = [
 ];
 
 const LETTER = { p: "", n: "N", b: "B", r: "R", q: "Q", k: "K" };
+const GLYPH = { p: "♟", n: "♞", b: "♝", r: "♜", q: "♛", k: "♚" };
 
 function opposite(color) {
   return color === "w" ? "b" : "w";
@@ -58,208 +62,31 @@ function moveLabel(item) {
   return `${LETTER[item.piece] || ""}${item.from}${item.captured ? "x" : "-"}${item.to}`;
 }
 
-function MatrixRain() {
-  const columns = Array.from({ length: 18 }, (_, index) => ({
-    id: index,
-    left: `${(index / 18) * 100}%`,
-    delay: `${Math.random() * 7}s`,
-    duration: `${7 + Math.random() * 8}s`,
-  }));
-
+function PlayerCard({ name, color, active, time, isAi, label, leading }) {
   return (
-    <div className="bf-rain" aria-hidden="true">
-      {columns.map((column) => (
-        <span
-          key={column.id}
-          style={{
-            left: column.left,
-            animationDelay: column.delay,
-            animationDuration: column.duration,
-          }}
-        >
-          01 10 11 00 10 01 11 00
-        </span>
-      ))}
-    </div>
-  );
-}
+    <div className={`bfm-card bfm-player ${active ? "is-active" : ""}`}>
+      <span className="bfm-avatar">
+        <BitIcon name={isAi ? "command" : "king"} />
+      </span>
 
-function PlayerCard({
-  name,
-  color,
-  active,
-  time,
-  avatar,
-  label,
-}) {
-  return (
-    <div className={`bf-player ${active ? "is-active" : ""}`}>
-      <div className="bf-player-avatar">{avatar}</div>
-
-      <div className="bf-player-info">
-        <div className="bf-player-name">{name}</div>
-
-        <div className="bf-player-label">
-          <span
-            className={`bf-color-dot ${color === "w" ? "white" : "black"}`}
-          />
+      <div className="bfm-player-info">
+        <strong>{name}</strong>
+        <small>
+          <i className="bfm-dot" />
           {label}
-        </div>
+        </small>
       </div>
 
-      <div className={`bf-timer ${active ? "timer-active" : ""}`}>
-        {formatTime(time)}
-      </div>
-    </div>
-  );
-}
-
-function SetupScreen({
-  gameMode,
-  setGameMode,
-  selectedSide,
-  setSelectedSide,
-  timeId,
-  setTimeId,
-  aiLevel,
-  setAiLevel,
-  onStart,
-  onBack,
-}) {
-  const timeControl =
-    TIME_OPTIONS.find((option) => option.id === timeId) || TIME_OPTIONS[2];
-
-  const sides = [
-    { id: "w", label: "WHITE", piece: "♔", cls: "white-piece" },
-    { id: "random", label: "RANDOM", piece: "?", cls: "random-piece" },
-    { id: "b", label: "BLACK", piece: "♚", cls: "black-piece" },
-  ];
-
-  return (
-    <div className="bf-setup">
-      <div className="bf-setup-card">
-        <div className="bf-setup-kicker">BITFLIP PROTOCOL // 01</div>
-
-        <div className="bf-setup-symbol">♞</div>
-
-        <h1>
-          BITFLIP <span>CHESS</span>
-        </h1>
-
-        <p className="bf-setup-description">
-          Enter the grid. Make your moves. Survive the glitch.
-        </p>
-
-        <div className="bf-tabs" role="tablist">
-          {[
-            { id: "ai", label: "VS AI" },
-            { id: "friend", label: "FRIEND" },
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              className="bf-tab"
-              aria-selected={gameMode === tab.id}
-              onClick={() => setGameMode(tab.id)}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
-
-        {gameMode === "ai" && (
-          <div className="bf-setup-section">
-            <div className="bf-setup-label">PLAY AS</div>
-
-            <div className="bf-color-choice bf-color-choice--3">
-              {sides.map((side) => (
-                <button
-                  key={side.id}
-                  type="button"
-                  className={`bf-color-option ${selectedSide === side.id ? "selected" : ""}`}
-                  onClick={() => setSelectedSide(side.id)}
-                >
-                  <span className={`bf-large-piece ${side.cls}`}>
-                    {side.piece}
-                  </span>
-                  <strong>{side.label}</strong>
-                </button>
-              ))}
-            </div>
-          </div>
+      <span className="bfm-player-side">
+        {leading && (
+          <span className="bfm-lead" title="Ahead on captures">
+            <BitIcon name="crown" />
+          </span>
         )}
-
-        <div className="bf-setup-section">
-          <div className="bf-setup-label">TIME</div>
-
-          <div className="bf-chips">
-            {TIME_OPTIONS.map((option) => (
-              <button
-                key={option.id}
-                type="button"
-                className="bf-chip"
-                aria-pressed={timeId === option.id}
-                onClick={() => setTimeId(option.id)}
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {gameMode === "ai" ? (
-          <div className="bf-setup-section bf-level-box">
-            <div className="bf-level-row">
-              <span className="bf-setup-label">AI LEVEL</span>
-              <strong>
-                {aiLevel} · {AI_LEVELS[aiLevel - 1].toUpperCase()}
-              </strong>
-            </div>
-
-            <input
-              type="range"
-              className="bf-range"
-              min="1"
-              max="5"
-              value={aiLevel}
-              onChange={(event) => setAiLevel(Number(event.target.value))}
-              aria-label="AI level"
-            />
-
-            <p className="bf-level-hint">{AI_LEVEL_HINTS[aiLevel - 1]}</p>
-          </div>
-        ) : (
-          <div className="bf-local-note">
-            <span>♟</span>
-
-            <div>
-              <strong>LOCAL TWO-PLAYER MODE</strong>
-              <small>Player 1 uses White. Player 2 uses Black.</small>
-            </div>
-          </div>
-        )}
-
-        <button
-          type="button"
-          className="bf-start-button"
-          onClick={onStart}
-        >
-          START BITFLIP <span>→</span>
-        </button>
-
-        <div className="bf-setup-footer">
-          {gameMode === "ai" ? `AI LEVEL ${aiLevel}` : "LOCAL MATCH"}{" "}
-          <span>•</span> {timeControl.base ? timeControl.label.toUpperCase() : "NO LIMIT"}{" "}
-          <span>•</span> GLITCH MODE ENABLED
-        </div>
-
-        {onBack && (
-          <button type="button" className="bf-link-button" onClick={onBack}>
-            ← BACK TO GAME MODES
-          </button>
-        )}
-      </div>
+        <span className={`bfm-player-time bfm-${color}`}>
+          {formatTime(time)}
+        </span>
+      </span>
     </div>
   );
 }
@@ -317,7 +144,17 @@ export default function BitFlip({ onBack }) {
   const [ghosts, setGhosts] = useState([]);
   const [glitching, setGlitching] = useState(false);
   const [pendingGlitch, setPendingGlitch] = useState(false);
-  const [autoFlip, setAutoFlip] = useState(true);
+  const [manualFlip, setManualFlip] = useState(false);
+  const [undoStack, setUndoStack] = useState([]);
+  const [leaveAsk, setLeaveAsk] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [effectsOn, setEffectsOn] = useState(() => {
+    try {
+      return localStorage.getItem("bf-effects") !== "off";
+    } catch {
+      return true;
+    }
+  });
 
   const [chatOpen, setChatOpen] = useState(false);
   const [chatInput, setChatInput] = useState("");
@@ -329,6 +166,42 @@ export default function BitFlip({ onBack }) {
   const aiTimer = useRef(null);
   const noticeTimer = useRef(null);
   const visualTimer = useRef(null);
+
+  const rootRef = useRef(null);
+  const logRef = useRef(null);
+
+  // Fit the match screen into the space left under the app's top bar.
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root || phase === "setup") return undefined;
+
+    const fit = () => {
+      if (!root.clientWidth) return; // page is hidden
+      const top = root.getBoundingClientRect().top + window.scrollY;
+      const height = Math.max(420, window.innerHeight - top);
+      root.style.setProperty("--bf-h", `${height}px`);
+      root.style.setProperty("--bf-w", `${root.clientWidth}px`);
+    };
+
+    fit();
+    window.addEventListener("resize", fit);
+
+    const observer =
+      typeof ResizeObserver === "undefined" ? null : new ResizeObserver(fit);
+    observer?.observe(root);
+    observer?.observe(document.body);
+
+    return () => {
+      window.removeEventListener("resize", fit);
+      observer?.disconnect();
+    };
+  }, [phase]);
+
+  // keep the newest move visible
+  useEffect(() => {
+    const list = logRef.current;
+    if (list) list.scrollTop = list.scrollHeight;
+  }, [history]);
 
   const fen = useMemo(() => boardToFen(board), [board]);
 
@@ -357,6 +230,7 @@ export default function BitFlip({ onBack }) {
   }, [gameMode, playerColor]);
 
   const isAiTurn =
+    !leaveAsk &&
     phase === "playing" &&
     gameMode === "ai" &&
     turn !== playerColor &&
@@ -511,6 +385,11 @@ export default function BitFlip({ onBack }) {
     setDrawOffer(null);
     setNotice("");
 
+    setUndoStack([]);
+    setManualFlip(false);
+    setLeaveAsk(false);
+    setMenuOpen(false);
+
     setPhase("playing");
   };
 
@@ -547,7 +426,8 @@ export default function BitFlip({ onBack }) {
       phase !== "playing" ||
       winner ||
       pendingGlitch ||
-      promotion
+      promotion ||
+      leaveAsk
     ) {
       return undefined;
     }
@@ -585,6 +465,7 @@ export default function BitFlip({ onBack }) {
     winner,
     pendingGlitch,
     promotion,
+    leaveAsk,
     finishGame,
   ]);
 
@@ -595,7 +476,7 @@ export default function BitFlip({ onBack }) {
    * dobara calculate hota hai.
    */
   useEffect(() => {
-    if (!pendingGlitch || phase !== "playing" || winner) {
+    if (!pendingGlitch || phase !== "playing" || winner || leaveAsk) {
       return undefined;
     }
 
@@ -684,6 +565,7 @@ export default function BitFlip({ onBack }) {
     plies,
     checkGameResult,
     showNotice,
+    leaveAsk,
   ]);
 
   /*
@@ -722,6 +604,22 @@ export default function BitFlip({ onBack }) {
         setSelected(null);
         return;
       }
+
+      setUndoStack((current) => [
+        ...current,
+        {
+          board,
+          turn,
+          castling,
+          enPassant,
+          lastMove,
+          history,
+          lost,
+          plies,
+          time,
+          elapsed,
+        },
+      ]);
 
       const nextPly = plies + 1;
       const nextTurn = opposite(turn);
@@ -792,6 +690,11 @@ export default function BitFlip({ onBack }) {
       enPassant,
       castling,
       plies,
+      lastMove,
+      history,
+      lost,
+      time,
+      elapsed,
       timeControl,
       checkGameResult,
       showNotice,
@@ -976,10 +879,76 @@ export default function BitFlip({ onBack }) {
     setChatInput("");
   };
 
-  const flipped =
-    gameMode === "ai"
-      ? playerColor === "b"
-      : autoFlip && turn === "b";
+  /*
+   * UNDO: vs AI it goes back to your previous turn, in local play one move.
+   * A grid shift that happened after that move is undone with it.
+   */
+  let undoIndex = undoStack.length - 1;
+
+  if (gameMode === "ai") {
+    while (undoIndex >= 0 && undoStack[undoIndex].turn !== playerColor) {
+      undoIndex -= 1;
+    }
+  }
+
+  const canUndo = phase === "playing" && !winner && undoIndex >= 0;
+
+  const undoMove = () => {
+    if (!canUndo) return;
+
+    if (glitchTimer.current) clearTimeout(glitchTimer.current);
+    if (aiTimer.current) clearTimeout(aiTimer.current);
+    if (visualTimer.current) clearTimeout(visualTimer.current);
+
+    const previous = undoStack[undoIndex];
+
+    setBoard(previous.board);
+    setTurn(previous.turn);
+    setCastling(previous.castling);
+    setEnPassant(previous.enPassant);
+    setLastMove(previous.lastMove);
+    setHistory(previous.history);
+    setLost(previous.lost);
+    setPlies(previous.plies);
+    setTime(previous.time);
+    setElapsed(previous.elapsed);
+    setUndoStack(undoStack.slice(0, undoIndex));
+
+    setSelected(null);
+    setPromotion(null);
+    setPendingGlitch(false);
+    setGlitching(false);
+    setGlitchSquares([]);
+    setGhosts([]);
+    setDrawOffer(null);
+    showNotice("MOVE UNDONE");
+  };
+
+  const toggleEffects = () => {
+    const next = !effectsOn;
+    setEffectsOn(next);
+    try {
+      localStorage.setItem("bf-effects", next ? "on" : "off");
+    } catch {
+      // storage blocked: setting lasts for this visit only
+    }
+  };
+
+  const leaveMatch = () => {
+    setLeaveAsk(false);
+    newGame();
+    if (onBack) onBack();
+  };
+
+  const requestExit = () => {
+    setMenuOpen(false);
+    if (phase === "over") leaveMatch();
+    else setLeaveAsk(true);
+  };
+
+  const baseFlipped =
+    gameMode === "ai" ? playerColor === "b" : turn === "b";
+  const flipped = baseFlipped !== manualFlip;
 
   const moveRows = history;
 
@@ -1051,383 +1020,426 @@ export default function BitFlip({ onBack }) {
 
   if (phase === "setup") {
     return (
-      <div className="bf-page">
-        <MatrixRain />
-
-        <SetupScreen
-          gameMode={gameMode}
-          setGameMode={setGameMode}
-          selectedSide={selectedSide}
-          setSelectedSide={setSelectedSide}
-          timeId={timeId}
-          setTimeId={setTimeId}
-          aiLevel={aiLevel}
-          setAiLevel={setAiLevel}
-          onStart={() => startGame()}
-          onBack={onBack}
-        />
-      </div>
+      <ModeSetup
+        title="BitFlip"
+        icon={<BitIcon name="chip" />}
+        background={setupBackground}
+        accent="#5fe08a"
+        base="#08180f"
+        calm={!effectsOn}
+        objective="Make your moves and survive the glitch."
+        rules={[
+          `The grid shifts every ${GLITCH_EVERY} plies (${GLITCH_EVERY / 2} moves each).`,
+          "A shift can change where pieces stand.",
+          "Watch the Grid Stability bar and plan ahead.",
+          "Checkmate wins the game.",
+        ]}
+        modes={[
+          { id: "ai", label: "vs AI" },
+          { id: "friend", label: "Friend" },
+        ]}
+        mode={gameMode}
+        onModeChange={setGameMode}
+        aiName="BitFlip AI"
+        side={selectedSide}
+        onSideChange={setSelectedSide}
+        sideInLocal={false}
+        times={TIME_OPTIONS}
+        timeId={timeId}
+        onTimeChange={setTimeId}
+        level={aiLevel}
+        levelNames={AI_LEVELS}
+        levelHint={AI_LEVEL_HINTS[aiLevel - 1]}
+        onLevelChange={setAiLevel}
+        menu={
+          <button type="button" onClick={toggleEffects}>
+            Animations: {effectsOn ? "On" : "Off"}
+          </button>
+        }
+        startLabel="Start BitFlip"
+        onStart={() => startGame()}
+        onBack={onBack}
+      />
     );
   }
 
+  const isAi = gameMode === "ai";
+  const colorName = (color) => (color === "w" ? "White" : "Black");
+  const pliesLeft = GLITCH_EVERY - (plies % GLITCH_EVERY);
+  const active = (color) => turn === color && phase === "playing";
+
+  const turnText =
+    phase === "over"
+      ? winner === "draw"
+        ? "Game drawn"
+        : `${playerNames[winner]} won`
+      : pendingGlitch
+        ? "Grid shifting…"
+        : positionStatus.check
+          ? `Check: ${colorName(turn)} king must escape`
+          : isAi
+            ? turn === playerColor
+              ? `Your turn: ${colorName(turn)}`
+              : "BitFlip AI is thinking"
+            : `${playerNames[turn]}'s turn: ${colorName(turn)}`;
+
+  const renderDuelSide = (color, position) => (
+    <div
+      className={`bfm-duel-side bfm-duel-side--${position} ${
+        active(color) ? "is-active" : ""
+      }`}
+    >
+      <span className={`bfm-token bfm-token--${color}`}>
+        <BitIcon name="king" />
+      </span>
+
+      <span className="bfm-duel-name">
+        {playerNames[color]} <small>({colorName(color)})</small>
+      </span>
+
+      <span className="bfm-clock">
+        <BitIcon name="clock" />
+        {formatTime(time[color])}
+      </span>
+    </div>
+  );
+
   return (
-    <div className="bf-page">
-      <MatrixRain />
+    <div
+      ref={rootRef}
+      className={`bf-page bfm-root ${effectsOn ? "" : "bfm-calm"}`}
+    >
+      <div className="bfm-game">
+        <header className="bfm-header">
+          <div className="bfm-crumbs">
+            <BitIcon name="gamepad" />
+            <span>PLAY</span>
+            <span>/</span>
+            <strong>BITFLIP</strong>
+          </div>
 
-      <header className="bf-header">
-        <div className="bf-logo">
-          <span className="bf-logo-mark">♞</span>
-          <span>
-            BITFLIP <b>CHESS</b>
+          <span className="bfm-pill">
+            <BitIcon name="chip" />
+            <span>Glitch Protocol</span>
+            <i />
           </span>
-        </div>
 
-        <div className="bf-header-status">
-          <span className="bf-live-dot" />
-          {phase === "over" ? "SESSION ENDED" : "SYSTEM ONLINE"}
-        </div>
-
-        <button
-          type="button"
-          className="bf-exit-button"
-          onClick={() => {
-            if (glitchTimer.current) clearTimeout(glitchTimer.current);
-            if (aiTimer.current) clearTimeout(aiTimer.current);
-            if (visualTimer.current) clearTimeout(visualTimer.current);
-
-            setPhase("setup");
-            setWinner(null);
-            setPendingGlitch(false);
-            setPromotion(null);
-            setSelected(null);
-          }}
-        >
-          EXIT MODE
-        </button>
-      </header>
-
-      <main className="bf-layout">
-        <aside className="bf-left">
-          <div className="bf-card bf-match-card">
-            <div className="bf-card-heading">MATCH SESSION</div>
-
-            <div className="bf-session-mode">
-              {gameMode === "ai" ? "AI BATTLE" : "LOCAL MULTIPLAYER"}
-            </div>
-
-            <div className="bf-session-sub">
-              {gameMode === "ai"
-                ? `Human vs BitFlip AI · Level ${aiLevel}`
-                : "Two players · Same device"}
-            </div>
-
-            <div className="bf-session-line">
-              <span>PROTOCOL</span>
-              <strong>GLITCH-08</strong>
-            </div>
-
-            <div className="bf-session-line">
-              <span>GLITCH INTERVAL</span>
-              <strong>4 MOVES / PLAYER</strong>
-            </div>
-          </div>
-
-          <div className="bf-card">
-            <div className="bf-card-heading">PLAYERS</div>
-
-            <PlayerCard
-              name={playerNames.w}
-              color="w"
-              active={turn === "w" && phase === "playing"}
-              time={time.w}
-              avatar={
-                gameMode === "ai" && playerColor === "b"
-                  ? "⌘"
-                  : "♔"
-              }
-              label="WHITE"
-            />
-
-            <PlayerCard
-              name={playerNames.b}
-              color="b"
-              active={turn === "b" && phase === "playing"}
-              time={time.b}
-              avatar={
-                gameMode === "ai" && playerColor === "w"
-                  ? "⌘"
-                  : "♚"
-              }
-              label="BLACK"
-            />
-          </div>
-
-          <div className="bf-card bf-glitch-card">
-            <div className="bf-card-heading">GRID STABILITY</div>
-
-            <div className="bf-glitch-number">
-              {Math.floor(plies / GLITCH_EVERY)}
-            </div>
-
-            <div className="bf-glitch-caption">
-              GLITCH EVENTS TRIGGERED
-            </div>
-
-            <div className="bf-glitch-progress">
-              <span
-                style={{
-                  width: `${((plies % GLITCH_EVERY) / GLITCH_EVERY) * 100}%`,
-                }}
-              />
-            </div>
-
-            <small>
-              {GLITCH_EVERY - (plies % GLITCH_EVERY)} plies until next shift
-            </small>
-          </div>
-
-          <div className="bf-card bf-turn-card">
-            <div className="bf-card-heading">CURRENT TURN</div>
-
-            <div className="bf-turn-name">
-              {phase === "over"
-                ? "SESSION COMPLETE"
-                : pendingGlitch
-                  ? "GRID SHIFTING..."
-                  : playerNames[turn]}
-            </div>
-
-            <div className="bf-turn-sub">
-              {phase === "over"
-                ? winReason
-                : positionStatus.check
-                  ? "⚠ CHECK — KING MUST ESCAPE"
-                  : `${turn === "w" ? "WHITE" : "BLACK"} TO MOVE`}
-            </div>
-          </div>
-        </aside>
-
-        <section className="bf-center">
-          <div className="bf-board-topline">
-            <span>SECTOR 08 / LIVE BOARD</span>
-
-            <span
-              className={
-                glitching || pendingGlitch || positionStatus.check
-                  ? "bf-warning-text"
-                  : ""
-              }
+          <div className="bfm-menu-wrap">
+            <button
+              type="button"
+              className="bfm-gear"
+              onClick={() => setMenuOpen((open) => !open)}
+              aria-expanded={menuOpen}
+              aria-label="Match settings"
             >
-              {positionStatus.check
-                ? "⚠ CHECK"
-                : glitching || pendingGlitch
-                  ? "⚠ GRID INSTABILITY"
-                  : "● STABLE"}
-            </span>
+              <BitIcon name="gear" />
+            </button>
+
+            {menuOpen && (
+              <div className="bfm-menu">
+                <button type="button" onClick={restart}>
+                  Restart match
+                </button>
+                <button type="button" onClick={toggleEffects}>
+                  Animations: {effectsOn ? "On" : "Off"}
+                </button>
+              </div>
+            )}
           </div>
 
-          <div className={`bf-stage ${glitching ? "is-glitching" : ""}`}>
-            <div className="bf-board-frame">
-              <div className="bf-board-glow" />
+          <button type="button" className="bfm-exit" onClick={requestExit}>
+            <BitIcon name="exit" />
+            Exit
+          </button>
+        </header>
 
-              <BitBoard
-                fen={fen}
-                flipped={flipped}
-                selected={selected}
-                targets={legalTargets}
-                lastMove={lastMove}
-                glitch={glitchSquares}
-                arrows={[]}
-                ghosts={ghosts}
-                unstable={pendingGlitch}
-                charge={(plies % GLITCH_EVERY) / GLITCH_EVERY}
-                showCoords={false}
-                onSquareClick={handleSquareClick}
+        <div className="bfm-duel">
+          {renderDuelSide(leftColor, "left")}
+
+          <span className="bfm-emblem" aria-hidden="true">
+            <BitIcon name="chip" />
+          </span>
+
+          {renderDuelSide(rightColor, "right")}
+        </div>
+
+        <div className="bfm-layout">
+          <aside className="bfm-side bfm-left">
+            {[leftColor, rightColor].map((color, index) => (
+              <PlayerCard
+                key={color}
+                color={color}
+                name={
+                  isAi && color === playerColor
+                    ? `You (${colorName(color)})`
+                    : playerNames[color]
+                }
+                active={active(color)}
+                time={time[color]}
+                isAi={isAi && color !== playerColor}
+                label={isAi && index === 0 ? "Player" : colorName(color)}
+                leading={
+                  lost[opposite(color)].length > lost[color].length
+                }
               />
+            ))}
 
-              {pendingGlitch && (
-                <div className="bf-board-overlay">
-                  <div className="bf-overlay-box">
-                    <span className="bf-overlay-icon">⌁</span>
-                    <strong>GRID DESTABILIZING</strong>
-                    <small>Piece positions may change</small>
-                  </div>
-                </div>
-              )}
+            <div
+              className={`bfm-card bfm-grid ${
+                pendingGlitch ? "is-warning" : ""
+              }`}
+            >
+              <h3>Grid Stability</h3>
+              <b key={glitchCount} className="bfm-count">
+                {glitchCount}
+              </b>
+              <span>Glitch events triggered</span>
 
-              {promotion && (
-                <div className="bf-promotion-overlay">
-                  <div className="bf-promotion-box">
-                    <strong>SELECT PROMOTION</strong>
+              <div
+                className="bfm-progress"
+                role="progressbar"
+                aria-label="Progress to next grid shift"
+                aria-valuemin="0"
+                aria-valuemax={GLITCH_EVERY}
+                aria-valuenow={plies % GLITCH_EVERY}
+              >
+                <i
+                  style={{
+                    width: `${
+                      pendingGlitch
+                        ? 100
+                        : ((plies % GLITCH_EVERY) / GLITCH_EVERY) * 100
+                    }%`,
+                  }}
+                />
+              </div>
 
-                    <div className="bf-promotion-options">
-                      {["q", "r", "b", "n"].map((piece) => (
-                        <button
-                          type="button"
-                          key={piece}
-                          onClick={() =>
-                            makeTurn(
-                              promotion.from,
-                              promotion.to,
-                              piece
-                            )
-                          }
-                        >
-                          {piece.toUpperCase()}
-                        </button>
-                      ))}
+              <small>
+                <BitIcon name="hourglass" />
+                {pendingGlitch
+                  ? "Grid shift in progress"
+                  : `${pliesLeft} plies until next shift`}
+              </small>
+            </div>
+
+            <div className="bfm-actions">
+              <button type="button" onClick={() => setManualFlip((v) => !v)}>
+                <BitIcon name="flip" />
+                Flip Board
+              </button>
+
+              <button
+                type="button"
+                onClick={offerDraw}
+                disabled={phase !== "playing"}
+              >
+                <BitIcon name="handshake" />
+                Offer Draw
+              </button>
+
+              <button type="button" onClick={undoMove} disabled={!canUndo}>
+                <BitIcon name="undo" />
+                Undo Move
+              </button>
+
+              <button type="button" onClick={() => setChatOpen((v) => !v)}>
+                <BitIcon name="chat" />
+                {chatOpen ? "Close Chat" : "Chat"}
+              </button>
+
+              <button
+                type="button"
+                onClick={resign}
+                disabled={phase !== "playing"}
+              >
+                <BitIcon name="flag" />
+                Resign
+              </button>
+            </div>
+          </aside>
+
+          <main className="bfm-center">
+            {notice && (
+              <div className="bfm-notice" role="status">
+                {notice}
+              </div>
+            )}
+
+            <div className={`bf-stage-fx ${glitching ? "is-glitching" : ""}`}>
+              <div className="bfm-board">
+                <BitBoard
+                  fen={fen}
+                  flipped={flipped}
+                  selected={selected}
+                  targets={legalTargets}
+                  lastMove={lastMove}
+                  glitch={glitchSquares}
+                  arrows={[]}
+                  ghosts={ghosts}
+                  unstable={effectsOn && pendingGlitch}
+                  charge={
+                    effectsOn ? (plies % GLITCH_EVERY) / GLITCH_EVERY : 0
+                  }
+                  showCoords={false}
+                  onSquareClick={handleSquareClick}
+                />
+
+                {pendingGlitch && (
+                  <div className="bf-board-overlay">
+                    <div className="bf-overlay-box">
+                      <span className="bf-overlay-icon">⌁</span>
+                      <strong>GRID DESTABILIZING</strong>
+                      <small>Piece positions may change</small>
                     </div>
                   </div>
-                </div>
-              )}
+                )}
 
+                {promotion && (
+                  <div className="bf-promotion-overlay">
+                    <div className="bf-promotion-box">
+                      <strong>SELECT PROMOTION</strong>
+
+                      <div className="bf-promotion-options">
+                        {["q", "r", "b", "n"].map((piece) => (
+                          <button
+                            type="button"
+                            key={piece}
+                            onClick={() =>
+                              makeTurn(promotion.from, promotion.to, piece)
+                            }
+                          >
+                            {piece.toUpperCase()}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
-          </div>
+          </main>
 
-          {notice && <div className="bf-notice">{notice}</div>}
-
-          <div className="bf-controls">
-            <button
-              type="button"
-              onClick={() => setAutoFlip((value) => !value)}
-            >
-              ⇅ FLIP BOARD
-            </button>
-
-            <button
-              type="button"
-              onClick={offerDraw}
-              disabled={phase !== "playing"}
-            >
-              ◇ OFFER DRAW
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setChatOpen((value) => !value)}
-            >
-              ▤ CHAT
-            </button>
-
-            <button
-              type="button"
-              className="bf-resign-button"
-              onClick={resign}
-              disabled={phase !== "playing"}
-            >
-              ⚑ RESIGN
-            </button>
-          </div>
-        </section>
-
-        <aside className="bf-right">
-          <div className="bf-card bf-log-card">
-            <div className="bf-card-heading">
-              <span>MOVE HISTORY</span>
-
-              <span className="bf-log-count">
-                {history.filter((item) => item.type === "move").length}
-              </span>
+          <aside className="bfm-side bfm-right">
+            <div className="bfm-card bfm-protocol">
+              <h3>Match Protocol</h3>
+              <b>GLITCH-08</b>
+              <span>Interval: {GLITCH_EVERY / 2} moves per player</span>
             </div>
 
-            <div className="bf-log-list">
-              {moveRows.length === 0 && (
-                <div className="bf-empty-log">
-                  Awaiting first move...
-                </div>
-              )}
+            <div className="bfm-card bfm-history">
+              <h3>
+                <BitIcon name="file" />
+                Move History
+                {moveCount > 0 && <em>{moveCount}</em>}
+              </h3>
 
-              {moveRows.map((item, index) => (
-                <div
-                  key={`${item.type}-${index}`}
-                  className={`bf-log-entry ${
-                    item.type === "glitch" ? "glitch-entry" : ""
-                  }`}
-                >
-                  {item.type === "glitch" ? (
-                    <>
-                      <span className="bf-log-glitch">⌁</span>
-                      <span>{item.text}</span>
-                    </>
+              <div className="bfm-log" ref={logRef}>
+                {history.length === 0 && <p>Awaiting first move...</p>}
+
+                {history.map((item, index) =>
+                  item.type === "glitch" ? (
+                    <div key={index} className="bfm-log-row is-glitch">
+                      ⌁ {item.text}
+                    </div>
                   ) : (
-                    <>
-                      <span className="bf-log-number">
-                        {Math.ceil(item.ply / 2)}.
-                      </span>
-
-                      <span
-                        className={`bf-log-piece ${
-                          item.color === "w" ? "white-text" : "black-text"
-                        }`}
-                      >
-                        {item.piece.toUpperCase()}
-                      </span>
-
+                    <div key={index} className="bfm-log-row">
                       <span>
-                        {item.san || `${item.from} → ${item.to}`}
+                        {Math.ceil(item.ply / 2)}
+                        {item.color === "w" ? "." : "…"}
                       </span>
+                      <span>{colorName(item.color)}</span>
+                      <strong>{moveLabel(item)}</strong>
+                    </div>
+                  )
+                )}
+              </div>
+            </div>
 
-                      {item.captured && (
-                        <span className="bf-capture-mark">×</span>
-                      )}
-                    </>
-                  )}
+            <div className="bfm-card bfm-captured">
+              <h3>
+                <BitIcon name="trophy" />
+                Captured Pieces
+              </h3>
+
+              {["w", "b"].map((color) => (
+                <div className="bfm-row" key={color}>
+                  <span>{colorName(color)} Lost</span>
+                  <span className="bfm-glyphs">
+                    {lost[color].map((piece, index) => (
+                      <i key={index}>{GLYPH[piece]}</i>
+                    ))}
+                  </span>
+                  <strong>{lost[color].length}</strong>
                 </div>
               ))}
             </div>
-          </div>
 
-          <div className="bf-card bf-captured-card">
-            <div className="bf-card-heading">CAPTURED PIECES</div>
+            <div className="bfm-card bfm-system">
+              <h3>
+                <BitIcon name="pulse" />
+                System Status
+              </h3>
 
-            <div className="bf-captured-row">
-              <span>WHITE LOST</span>
-              <strong>{lost.w.length}</strong>
-            </div>
-
-            <div className="bf-captured-pieces">
-              {lost.w.map((piece, index) => (
-                <span key={index}>{piece.toUpperCase()}</span>
+              {[
+                ["Engine", "ACTIVE"],
+                ["Chess Rules", "ENFORCED"],
+                ["Glitch Core", phase === "over" ? "STOPPED" : "ARMED"],
+                ["Connection", "LOCAL"],
+              ].map(([label, value]) => (
+                <div className="bfm-row" key={label}>
+                  <span>{label}</span>
+                  <strong>{value}</strong>
+                </div>
               ))}
             </div>
+          </aside>
+        </div>
 
-            <div className="bf-captured-row">
-              <span>BLACK LOST</span>
-              <strong>{lost.b.length}</strong>
-            </div>
+        <footer className="bfm-footer">
+          <span role="status">
+            <i className="bfm-dot" />
+            {turnText}
+          </span>
 
-            <div className="bf-captured-pieces">
-              {lost.b.map((piece, index) => (
-                <span key={index}>{piece.toUpperCase()}</span>
-              ))}
+          <span className="bfm-footer-next">
+            <BitIcon name="chip" />
+            {phase === "over"
+              ? winReason
+              : pendingGlitch
+                ? "Grid shift in progress"
+                : `Next glitch shift in ${pliesLeft} plies`}
+          </span>
+
+          {phase === "over" && resultHidden && (
+            <span>
+              <button type="button" onClick={() => setResultHidden(false)}>
+                Result
+              </button>
+              <button type="button" onClick={rematch}>
+                Rematch
+              </button>
+            </span>
+          )}
+        </footer>
+      </div>
+
+      {leaveAsk && (
+        <div className="bf-modal-backdrop">
+          <div className="bf-modal" role="dialog" aria-label="Leave match">
+            <h2>LEAVE MATCH?</h2>
+            <p>This match will be lost.</p>
+
+            <div className="bf-modal-actions">
+              <button type="button" onClick={leaveMatch}>
+                LEAVE
+              </button>
+              <button type="button" onClick={() => setLeaveAsk(false)}>
+                KEEP PLAYING
+              </button>
             </div>
           </div>
-
-          <div className="bf-card bf-system-card">
-            <div className="bf-card-heading">SYSTEM STATUS</div>
-
-            <div className="bf-system-line">
-              <span>ENGINE</span>
-              <strong>ACTIVE</strong>
-            </div>
-
-            <div className="bf-system-line">
-              <span>CHESS RULES</span>
-              <strong>ENFORCED</strong>
-            </div>
-
-            <div className="bf-system-line">
-              <span>GLITCH CORE</span>
-              <strong>ARMED</strong>
-            </div>
-
-            <div className="bf-system-line">
-              <span>CONNECTION</span>
-              <strong>LOCAL</strong>
-            </div>
-          </div>
-        </aside>
-      </main>
+        </div>
+      )}
 
       {phase === "over" && !resultHidden && (
         <div className="bf-modal-backdrop">

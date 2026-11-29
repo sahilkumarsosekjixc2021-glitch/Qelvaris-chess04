@@ -1,0 +1,265 @@
+/* =====================================================================
+   ANALYSIS: Review page ke rang + animations
+   AnalysisPage.jsx me SABSE LAST import hoti hai (AnalysisLayout.css ke baad).
+
+   Layout ko haath NAHI lagaya: koi grid / width / padding / gap change nahi.
+   Sirf rang, font, shadow aur animations.
+   Ek hi exception: LeakLabLayout.css ne sab .ll-btn ki height 44px kar di thi,
+   isliye neeche "Button sizes" me Analysis ke purane sizes wapas set kiye hain,
+   taaki Analysis ke buttons pehle jaise hi rahein.
+   ===================================================================== */
+
+/* ---------- 1. Tokens (Review.css jaise) ---------- */
+.ll-page.ll-page.ll-page .an {
+  --v-card: #0f1614;
+  --v-inset: #131c18;
+  --v-line: #1d2723;
+  --v-line-2: #2a3832;
+  --v-text: #d6dfda;
+  --v-muted: #93a29b;
+  --v-faint: #7d8c85;
+  --v-strong: #f2f6f3;
+  --v-gold: #e0b04e;
+  --v-green: #7fb59a;
+  --v-red: #d9705a;
+  --v-teal: #5fc4b8;
+  --v-serif: Fraunces, Georgia, "Times New Roman", serif;
+  --v-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* Analysis.css jo --ll-* variables use karti hai unhe bhi naye palette par */
+  --ll-gold: var(--v-gold);
+  --ll-gold-soft: #f0cd85;
+  --ll-teal: var(--v-teal);
+  --ll-good: var(--v-green);
+  --ll-bad: var(--v-red);
+  --ll-text: var(--v-text);
+  --ll-muted: var(--v-muted);
+  --ll-line: var(--v-line);
+  --ll-glass: var(--v-card);
+}
+
+/* ---------- 2. Button sizes (purane Analysis sizes wapas) ---------- */
+.ll-page.ll-page.ll-page .an .an-top-actions .ll-btn { min-height: 36px; padding: 0 16px; font-size: 12px; }
+.ll-page.ll-page.ll-page .an .an-controls .ll-btn { min-width: 42px; min-height: 38px; padding: 0 12px; font-size: 15px; }
+.ll-page.ll-page.ll-page .an .an-controls .an-bad { font-size: 12px; }
+.ll-page.ll-page.ll-page .an .an-actions .ll-btn { min-height: 42px; padding: 0 16px; }
+
+/* ---------- 3. Rang: cards, top bar, select ---------- */
+.ll-page.ll-page.ll-page .an .an-top,
+.ll-page.ll-page.ll-page .an .an-card {
+  background: var(--v-card);
+  border-color: var(--v-line);
+  box-shadow: none;
+}
+.ll-page.ll-page.ll-page .an .an-pick select {
+  color: var(--v-text);
+  background: var(--v-inset);
+  border-color: var(--v-line-2);
+  color-scheme: dark;
+}
+.ll-page.ll-page.ll-page .an .an-pick select:hover { border-color: var(--v-gold); }
+.ll-page.ll-page.ll-page .an .an-error {
+  color: #f09a86;
+  background: rgba(217, 112, 90, 0.08);
+  border-color: rgba(217, 112, 90, 0.35);
+}
+.ll-page.ll-page.ll-page .an .an-card p,
+.ll-page.ll-page.ll-page .an .an-note,
+.ll-page.ll-page.ll-page .an .an-keys { color: var(--v-muted); }
+
+/* ---------- 4. Board + eval bar ---------- */
+.ll-page.ll-page.ll-page .an .an-evalbar { background: var(--v-inset); border-color: var(--v-line-2); }
+.ll-page.ll-page.ll-page .an .an-evalbar div { background: #e9eeea; transition: height 0.5s var(--v-ease); }
+.ll-page.ll-page.ll-page .an .an-boardwrap {
+  background: #0b100e;
+  border-color: var(--v-line-2);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.5);
+}
+.ll-page.ll-page.ll-page .an .an-controls .an-bad { color: #f0cd85; border-color: rgba(224, 176, 78, 0.4); }
+
+/* ---------- 5. Current move + engine ---------- */
+.ll-page.ll-page.ll-page .an .an-movecard h3 { color: var(--v-strong); font-family: var(--v-serif); font-weight: 600; }
+.ll-page.ll-page.ll-page .an .an-score { color: var(--v-teal); font-family: var(--v-serif); font-weight: 600; }
+.ll-page.ll-page.ll-page .an .an-depth { color: var(--v-text); background: transparent; border-color: var(--v-line-2); }
+.ll-page.ll-page.ll-page .an .an-depth:hover:not(.is-on) { color: var(--v-gold); border-color: var(--v-gold); }
+.ll-page.ll-page.ll-page .an .an-depth.is-on {
+  color: var(--v-gold);
+  background: rgba(224, 176, 78, 0.12);
+  border-color: rgba(224, 176, 78, 0.5);
+}
+.ll-page.ll-page.ll-page .an .an-status.is-error { color: #f09a86 !important; }
+.ll-page.ll-page.ll-page .an .an-progress { background: rgba(255, 255, 255, 0.07); }
+.ll-page.ll-page.ll-page .an .an-progress span { background: var(--v-teal); }
+
+.ll-page.ll-page.ll-page .an .an-lines li { background: var(--v-inset); border-color: var(--v-line); }
+.ll-page.ll-page.ll-page .an .an-lines li.is-best { background: rgba(224, 176, 78, 0.08); border-color: rgba(224, 176, 78, 0.45); }
+.ll-page.ll-page.ll-page .an .an-lscore { color: var(--v-strong); background: #0b100e; }
+.ll-page.ll-page.ll-page .an .an-lines li.is-best .an-lscore { color: var(--v-gold); }
+.ll-page.ll-page.ll-page .an .an-lmoves button { color: var(--v-text); }
+.ll-page.ll-page.ll-page .an .an-lmoves button:hover {
+  color: var(--v-gold);
+  background: rgba(224, 176, 78, 0.12);
+  border-color: rgba(224, 176, 78, 0.45);
+}
+.ll-page.ll-page.ll-page .an .an-lmoves i,
+.ll-page.ll-page.ll-page .an .an-trail i { color: var(--v-muted); }
+.ll-page.ll-page.ll-page .an .an-trail { border-top-color: var(--v-line); }
+.ll-page.ll-page.ll-page .an .an-trail b { color: var(--v-gold); }
+
+/* ---------- 6. Move list ---------- */
+.ll-page.ll-page.ll-page .an .an-moves { scrollbar-color: rgba(224, 176, 78, 0.4) transparent; }
+.ll-page.ll-page.ll-page .an .an-moves::-webkit-scrollbar-thumb { background: rgba(224, 176, 78, 0.4); }
+.ll-page.ll-page.ll-page .an .an-moves li { border-right-color: var(--v-line); }
+.ll-page.ll-page.ll-page .an .an-no { color: var(--v-faint); }
+.ll-page.ll-page.ll-page .an .an-mv { color: var(--v-text); }
+.ll-page.ll-page.ll-page .an .an-mv.is-mine { color: var(--v-strong); }
+.ll-page.ll-page.ll-page .an .an-mv:hover { background: rgba(255, 255, 255, 0.05); }
+.ll-page.ll-page.ll-page .an .an-mv.is-on { background: rgba(224, 176, 78, 0.12); border-color: var(--v-gold); }
+
+/* ---------- 7. Graph + summary ---------- */
+.ll-page.ll-page.ll-page .an .an-graph { background: var(--v-inset); }
+.ll-page.ll-page.ll-page .an .an-mid { stroke: rgba(255, 255, 255, 0.14); }
+.ll-page.ll-page.ll-page .an .an-area { fill: rgba(224, 176, 78, 0.1); }
+.ll-page.ll-page.ll-page .an .an-line { stroke: var(--v-gold); }
+.ll-page.ll-page.ll-page .an .an-cursor { stroke: var(--v-teal); }
+.ll-page.ll-page.ll-page .an .an-dot { border-color: #0b100e; }
+.ll-page.ll-page.ll-page .an .an-acc div { background: var(--v-inset); border-color: var(--v-line); }
+.ll-page.ll-page.ll-page .an .an-acc strong { color: var(--v-strong); font-family: var(--v-serif); font-weight: 600; }
+.ll-page.ll-page.ll-page .an .an-counts li { color: var(--v-text); background: var(--v-inset); border-color: var(--v-line); }
+.ll-page.ll-page.ll-page .an .an-counts b { color: var(--v-strong); }
+
+.ll-page.ll-page.ll-page .an button:focus-visible,
+.ll-page.ll-page.ll-page .an select:focus-visible { outline-color: var(--v-gold); }
+
+/* ---------- 8. Smooth hover / focus ---------- */
+.ll-page.ll-page.ll-page .an .an-mv,
+.ll-page.ll-page.ll-page .an .an-lmoves button,
+.ll-page.ll-page.ll-page .an .an-depth,
+.ll-page.ll-page.ll-page .an .an-pick select,
+.ll-page.ll-page.ll-page .an .an-lines li {
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+@media (hover: hover) {
+  .ll-page.ll-page.ll-page .an .an-card { transition: border-color 0.2s ease; }
+  .ll-page.ll-page.ll-page .an .an-card:hover { border-color: var(--v-line-2); }
+}
+
+/* ---------- 9. Animations ---------- */
+@keyframes an-rise { from { opacity: 0; transform: translateY(12px); } }
+@keyframes an-pop { from { opacity: 0; transform: scale(0.97); } }
+@keyframes an-swap { from { opacity: 0; transform: translateX(10px); } }
+@keyframes an-wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes an-sheen { to { background-position: -200% 0; } }
+@keyframes an-dotpop { from { opacity: 0; transform: translate(-50%, -50%) scale(0); } }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Page khulte hi: top bar, board, controls, phir right column ek ke baad ek, phir moves strip */
+  .ll-page.ll-page.ll-page .an .an-top { animation: an-rise 0.5s var(--v-ease) backwards; }
+  .ll-page.ll-page.ll-page .an .an-boardrow { animation: an-pop 0.6s var(--v-ease) 0.08s backwards; }
+  .ll-page.ll-page.ll-page .an .an-controls { animation: an-rise 0.5s var(--v-ease) 0.22s backwards; }
+  .ll-page.ll-page.ll-page .an .an-keys { animation: an-rise 0.5s var(--v-ease) 0.3s backwards; }
+
+  .ll-page.ll-page.ll-page .an .an-right > :nth-child(n + 2) { animation: an-rise 0.55s var(--v-ease) backwards; }
+  .ll-page.ll-page.ll-page .an .an-right > :nth-child(2) { animation-delay: 0.18s; }
+  .ll-page.ll-page.ll-page .an .an-right > :nth-child(3) { animation-delay: 0.26s; }
+  .ll-page.ll-page.ll-page .an .an-right > :nth-child(4) { animation-delay: 0.34s; }
+  .ll-page.ll-page.ll-page .an .an-right > :nth-child(5) { animation-delay: 0.42s; }
+
+  .ll-page.ll-page.ll-page .an .an-movesbar,
+  .ll-page.ll-page.ll-page .an .an-bottom { animation: an-rise 0.55s var(--v-ease) 0.4s backwards; }
+
+  /* Har naye move par current-move card andar slide hota hai (JSX me key={cursor}) */
+  .ll-page.ll-page.ll-page .an .an-right > .an-movecard { animation: an-swap 0.32s var(--v-ease) backwards; }
+  .ll-page.ll-page.ll-page .an .an-movecard .an-cat { animation: an-pop 0.35s var(--v-ease) 0.08s backwards; }
+
+  /* Engine lines: jab naye aate hain to ek ke baad ek */
+  .ll-page.ll-page.ll-page .an .an-lines li { animation: an-rise 0.4s var(--v-ease) backwards; }
+  .ll-page.ll-page.ll-page .an .an-lines li:nth-child(2) { animation-delay: 0.06s; }
+  .ll-page.ll-page.ll-page .an .an-lines li:nth-child(3) { animation-delay: 0.12s; }
+  .ll-page.ll-page.ll-page .an .an-lines li:nth-child(4) { animation-delay: 0.18s; }
+  .ll-page.ll-page.ll-page .an .an-lines li:nth-child(5) { animation-delay: 0.24s; }
+
+  /* Engine soch raha ho to progress bar me chamak */
+  .ll-page.ll-page.ll-page .an .an-progress span {
+    background: linear-gradient(90deg, var(--v-teal) 0 35%, #a3e6df 50%, var(--v-teal) 65% 100%);
+    background-size: 200% 100%;
+    animation: an-sheen 1.3s linear infinite;
+  }
+
+  /* Graph: line left se right likhi jaati hai, phir dots pop hote hain */
+  .ll-page.ll-page.ll-page .an .an-graph svg { animation: an-wipe 1s var(--v-ease) 0.4s backwards; }
+  .ll-page.ll-page.ll-page .an .an-dot { animation: an-dotpop 0.4s var(--v-ease) 1.2s backwards; }
+
+  /* Move strip: left se right khulti hai */
+  .ll-page.ll-page.ll-page .an .an-moves { animation: an-wipe 0.9s var(--v-ease) 0.5s backwards; }
+
+  /* Summary chips ek ke baad ek */
+  .ll-page.ll-page.ll-page .an .an-counts li { animation: an-rise 0.4s var(--v-ease) backwards; }
+  .ll-page.ll-page.ll-page .an .an-counts li:nth-child(1) { animation-delay: 0.5s; }
+  .ll-page.ll-page.ll-page .an .an-counts li:nth-child(2) { animation-delay: 0.56s; }
+  .ll-page.ll-page.ll-page .an .an-counts li:nth-child(3) { animation-delay: 0.62s; }
+  .ll-page.ll-page.ll-page .an .an-counts li:nth-child(4) { animation-delay: 0.68s; }
+  .ll-page.ll-page.ll-page .an .an-counts li:nth-child(5) { animation-delay: 0.74s; }
+  .ll-page.ll-page.ll-page .an .an-counts li:nth-child(6) { animation-delay: 0.8s; }
+  .ll-page.ll-page.ll-page .an .an-counts li:nth-child(7) { animation-delay: 0.86s; }
+}
+
+/* =====================================================================
+   NEXT-MOVE BARS (Engine card ke andar): top 3 moves + win / draw / loss
+   ===================================================================== */
+.ll-page.ll-page.ll-page .an .an-next { display: grid; gap: 8px; }
+.ll-page.ll-page.ll-page .an .an-next-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.ll-page.ll-page.ll-page .an .an-next-title { color: var(--v-muted); font-size: 12px; font-weight: 600; }
+.ll-page.ll-page.ll-page .an .an-next-db { display: inline-flex; gap: 4px; }
+.ll-page.ll-page.ll-page .an .an-next-db button {
+  height: 26px; padding: 0 10px; color: var(--v-text); background: transparent;
+  border: 1px solid var(--v-line-2); border-radius: 8px; font: 600 11px/1 inherit; cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+.ll-page.ll-page.ll-page .an .an-next-db button:hover:not(.is-on) { color: var(--v-gold); border-color: var(--v-gold); }
+.ll-page.ll-page.ll-page .an .an-next-db button.is-on { color: var(--v-gold); background: rgba(224, 176, 78, 0.12); border-color: rgba(224, 176, 78, 0.5); }
+
+.ll-page.ll-page.ll-page .an .an-next-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; transition: opacity 0.2s ease; }
+.ll-page.ll-page.ll-page .an .an-next.is-loading .an-next-list { opacity: 0.55; }
+
+.ll-page.ll-page.ll-page .an .an-nm-btn {
+  display: grid; gap: 7px; width: 100%; padding: 8px 10px 10px; color: inherit; text-align: left;
+  background: var(--v-inset); border: 1px solid var(--v-line); border-radius: 10px; font: inherit; cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+.ll-page.ll-page.ll-page .an .an-nm-btn:hover { background: rgba(224, 176, 78, 0.06); border-color: rgba(224, 176, 78, 0.5); }
+.ll-page.ll-page.ll-page .an .an-nm-btn:focus-visible { outline: 2px solid var(--v-gold); outline-offset: 2px; }
+.ll-page.ll-page.ll-page .an .an-nm-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.ll-page.ll-page.ll-page .an .an-nm-san { color: var(--v-strong); font-size: 15px; font-weight: 700; }
+.ll-page.ll-page.ll-page .an .an-nm-pop { color: var(--v-muted); font-size: 12px; }
+.ll-page.ll-page.ll-page .an .an-nm-pop i { margin-left: 8px; color: var(--v-faint); font-style: normal; }
+
+.ll-page.ll-page.ll-page .an .an-wdl { display: flex; gap: 2px; height: 20px; overflow: hidden; border-radius: 6px; }
+.ll-page.ll-page.ll-page .an .an-wdl span { display: grid; place-items: center; min-width: 0; overflow: hidden; font-size: 11px; font-weight: 700; white-space: nowrap; }
+.ll-page.ll-page.ll-page .an .an-wdl .is-win,
+.ll-page.ll-page.ll-page .an .an-next-foot i.is-win { background: var(--v-green); color: #0b100e; }
+.ll-page.ll-page.ll-page .an .an-wdl .is-draw,
+.ll-page.ll-page.ll-page .an .an-next-foot i.is-draw { background: #5b6a63; color: #f2f6f3; }
+.ll-page.ll-page.ll-page .an .an-wdl .is-loss,
+.ll-page.ll-page.ll-page .an .an-next-foot i.is-loss { background: var(--v-red); color: #0b100e; }
+
+.ll-page.ll-page.ll-page .an .an-next-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 2px 0 0; color: var(--v-muted); font-size: 11px; line-height: 1.4; }
+.ll-page.ll-page.ll-page .an .an-next-foot span { display: inline-flex; align-items: center; gap: 5px; }
+.ll-page.ll-page.ll-page .an .an-next-foot i { width: 9px; height: 9px; border-radius: 3px; }
+.ll-page.ll-page.ll-page .an .an-next-foot em { font-style: normal; color: var(--v-faint); }
+.ll-page.ll-page.ll-page .an .an-next-msg { margin: 0; padding: 10px 12px; color: var(--v-muted); font-size: 12px; line-height: 1.5; background: var(--v-inset); border: 1px solid var(--v-line); border-radius: 10px; }
+.ll-page.ll-page.ll-page .an .an-next-msg.is-error { color: #f09a86; border-color: rgba(217, 112, 90, 0.35); }
+.ll-page.ll-page.ll-page .an .an-nm-skel { height: 55px; background: var(--v-inset); border: 1px solid var(--v-line); border-radius: 10px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Position badalne par: rows ek ke baad ek aati hain aur bars left se right bharti hain */
+  .ll-page.ll-page.ll-page .an .an-next-list > li { animation: an-rise 0.4s var(--v-ease) backwards; }
+  .ll-page.ll-page.ll-page .an .an-next-list > li:nth-child(2) { animation-delay: 0.07s; }
+  .ll-page.ll-page.ll-page .an .an-next-list > li:nth-child(3) { animation-delay: 0.14s; }
+  .ll-page.ll-page.ll-page .an .an-wdl { animation: an-wipe 0.7s var(--v-ease) 0.12s backwards; }
+  .ll-page.ll-page.ll-page .an .an-nm-skel {
+    background: linear-gradient(90deg, var(--v-inset) 0 35%, #1a2621 50%, var(--v-inset) 65% 100%);
+    background-size: 200% 100%;
+    animation: an-sheen 1.3s linear infinite;
+  }
+}

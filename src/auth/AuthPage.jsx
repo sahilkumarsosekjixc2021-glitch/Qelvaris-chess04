@@ -5,7 +5,7 @@ import "./AuthPage.css";
 import { tx } from "../i18n/pages/auth"; // QV-I18N
 import { lit } from "../i18n/pages/today"; // QV-I18N
 
-export default function AuthPage({ initialMode = "login", onBack }) {
+export default function AuthPage({ initialMode = "login", onBack, onForgot }) {
   const { signIn, signUp } = useAuth();
 
   const [mode, setMode] = useState(initialMode === "register" ? "register" : "login"); // QV-LANDING
@@ -190,6 +190,27 @@ export default function AuthPage({ initialMode = "login", onBack }) {
               required
             />
           </label>
+
+          {/* Forgot password: sirf Sign In mode me dikhta hai */}
+          {mode === "login" && onForgot && (
+            <button
+              type="button"
+              onClick={onForgot}
+              style={{
+                alignSelf: "flex-end",
+                marginTop: -4,
+                padding: 0,
+                border: 0,
+                background: "transparent",
+                color: "#f7b538",
+                font: "inherit",
+                fontSize: 13,
+                cursor: "pointer",
+              }}
+            >
+              {tx("Forgot password?") || "Forgot password?"}
+            </button>
+          )}
 
           {error && <div className="auth-error">{error}</div>}
           {message && <div className="auth-success">{message}</div>}

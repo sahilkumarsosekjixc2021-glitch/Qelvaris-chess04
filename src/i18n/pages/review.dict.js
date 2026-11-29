@@ -1,5 +1,9 @@
 export const D = {
   en: {
+    phNote: "Your accuracy by phase",
+    ph_opening: "Opening",
+    ph_middlegame: "Middlegame",
+    ph_endgame: "Endgame",
     loadTitle: "Opening your game review...",
     load1: "Loading your games",
     load2: "Reading your moves",
@@ -58,6 +62,10 @@ export const D = {
     gBlack: "Black",
   },
   es: {
+    phNote: "Tu precisión por fase",
+    ph_opening: "Apertura",
+    ph_middlegame: "Medio juego",
+    ph_endgame: "Final",
     loadTitle: "Abriendo la revisión de tu partida...",
     load1: "Cargando tus partidas",
     load2: "Leyendo tus jugadas",
@@ -116,6 +124,10 @@ export const D = {
     gBlack: "Negras",
   },
   hi: {
+    phNote: "फेज़ के हिसाब से आपकी एक्यूरेसी",
+    ph_opening: "ओपनिंग",
+    ph_middlegame: "मिडलगेम",
+    ph_endgame: "एंडगेम",
     loadTitle: "आपका गेम रिव्यू खुल रहा है...",
     load1: "आपके गेम लोड हो रहे हैं",
     load2: "आपकी चालें पढ़ी जा रही हैं",

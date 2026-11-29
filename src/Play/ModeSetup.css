@@ -1,0 +1,116 @@
+@import url("https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap");
+/* =====================================================================
+   MODE SETUP: "Enter experience" ke baad ka choose-karne wala layout (site ki main theme)
+   Flow:  Play (Game Room)  ->  Enter experience  ->  YE SETUP  ->  Start game  ->  game
+          game se wapas = setup,  setup se wapas = Game Room.
+   Kisi bhi mode ki setup screen me <main className="fog-page mode-setup"> lagao to ye theme aa jayegi.
+   Sab rules .mode-setup ke andar scoped: game screens par asar nahi.
+   ===================================================================== */
+.qv-main:has(.mode-setup) { background: #0b100e !important; animation: none !important; }
+.qv-main:has(.mode-setup)::before, .qv-main:has(.mode-setup)::after { display: none !important; }
+
+.fog-page.fog-page.mode-setup {
+  --ms-card: #0f1614; --ms-inset: #131c18; --ms-line: #1d2723; --ms-line-2: #2a3832;
+  --ms-text: #d6dfda; --ms-muted: #93a29b; --ms-faint: #66756e; --ms-strong: #f2f6f3;
+  --ms-gold: #e0b04e; --ms-gold-2: #f0c566; --ms-ink: #1b1405;
+  --ms-serif: Fraunces, Georgia, "Times New Roman", serif;
+  --ms-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --fg-gold: #e0b04e; --fg-gold-soft: #f0c566; --fg-text: #d6dfda; --fg-muted: #93a29b; --fg-line: #1d2723;
+  --fg-glass: #0f1614;
+  color: var(--ms-text);
+  background: transparent;
+}
+
+@keyframes ms-rise { from { opacity: 0; transform: translateY(18px); } }
+@keyframes ms-blur { from { opacity: 0; filter: blur(8px); transform: translateY(10px); } }
+@keyframes ms-pop  { from { opacity: 0; transform: scale(0.9); } }
+@keyframes ms-ping { 0% { box-shadow: 0 0 0 0 rgba(224, 176, 78, 0.55); } 70%, 100% { box-shadow: 0 0 0 8px rgba(224, 176, 78, 0); } }
+
+/* card */
+.fog-page.fog-page.mode-setup .fog-setup { padding: 8px 0 24px; }
+.fog-page.fog-page.mode-setup .fog-setup-card {
+  max-width: 600px;
+  padding: 28px 30px 26px;
+  background: var(--ms-card) !important;
+  background-image: none !important;
+  border: 1px solid var(--ms-line);
+  border-radius: 20px;
+  box-shadow: none;
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+  animation: ms-rise 0.65s var(--ms-ease) backwards;
+}
+.fog-page.fog-page.mode-setup .fog-setup-card::before { display: none; }
+
+/* back pill + heading */
+.fog-page.fog-page.mode-setup .fog-back-top {
+  margin: 0 0 16px; color: var(--ms-muted); background: transparent; border: 1px solid var(--ms-line-2);
+}
+.fog-page.fog-page.mode-setup .fog-back-top:hover { color: var(--ms-gold); border-color: var(--ms-gold); background: transparent; }
+.fog-page.fog-page.mode-setup .fog-eyebrow {
+  display: inline-flex; align-items: center; gap: 9px;
+  font: 600 12.5px/1.2 Inter, system-ui, sans-serif; letter-spacing: 0.01em; text-transform: none; color: var(--ms-gold);
+}
+.fog-page.fog-page.mode-setup .fog-eyebrow::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--ms-gold); animation: ms-ping 2s ease-out infinite; }
+.fog-page.fog-page.mode-setup .fog-setup-card h1 {
+  margin: 10px 0 0; font: 600 clamp(30px, 4vw, 40px)/1.1 var(--ms-serif); letter-spacing: -0.015em; color: var(--ms-strong);
+  animation: ms-blur 0.85s var(--ms-ease) 0.1s backwards;
+}
+.fog-page.fog-page.mode-setup .fog-setup-sub { margin: 10px 0 22px; font-size: 14.5px; line-height: 1.6; color: var(--ms-muted); animation: ms-rise 0.6s var(--ms-ease) 0.2s backwards; }
+
+/* tabs (vs AI / Friend) */
+.fog-page.fog-page.mode-setup .fog-tabs { padding: 4px; gap: 4px; background: var(--ms-inset); border: 1px solid var(--ms-line); border-radius: 12px; animation: ms-rise 0.6s var(--ms-ease) 0.26s backwards; }
+.fog-page.fog-page.mode-setup .fog-tab { color: var(--ms-muted); background: transparent; border: 1px solid transparent; border-radius: 9px; font-weight: 600; transition: color 0.16s, background 0.2s, border-color 0.2s; }
+.fog-page.fog-page.mode-setup .fog-tab:hover { color: var(--ms-strong); }
+.fog-page.fog-page.mode-setup .fog-tab[aria-selected="true"] { color: var(--ms-gold-2); background: rgba(224, 176, 78, 0.1); border-color: rgba(224, 176, 78, 0.4); box-shadow: none; }
+
+/* labels */
+.fog-page.fog-page.mode-setup .fog-field { animation: ms-rise 0.6s var(--ms-ease) backwards; }
+.fog-page.fog-page.mode-setup .fog-field:nth-of-type(1) { animation-delay: 0.32s; }
+.fog-page.fog-page.mode-setup .fog-field:nth-of-type(2) { animation-delay: 0.38s; }
+.fog-page.fog-page.mode-setup .fog-lbl { font: 600 12.5px/1.2 Inter, system-ui, sans-serif; letter-spacing: 0.01em; text-transform: none; color: var(--ms-muted); }
+
+/* Play as */
+.fog-page.fog-page.mode-setup .fog-pick { color: var(--ms-text); background: var(--ms-inset); border: 1px solid var(--ms-line); border-radius: 14px; box-shadow: none; transition: border-color 0.2s, background 0.2s, transform 0.15s; }
+.fog-page.fog-page.mode-setup .fog-pick:hover { border-color: var(--ms-line-2); transform: translateY(-2px); }
+.fog-page.fog-page.mode-setup .fog-pick[aria-pressed="true"] { color: var(--ms-strong); background: rgba(224, 176, 78, 0.08); border-color: var(--ms-gold); box-shadow: none; }
+.fog-page.fog-page.mode-setup .fog-tile--w { color: #0b100e; background: #d6dfda; text-shadow: none; }
+.fog-page.fog-page.mode-setup .fog-tile--b { color: #d6dfda; background: #1d2723; border: 1px solid #2a3832; }
+.fog-page.fog-page.mode-setup .fog-tile--r { color: #0b100e; background: linear-gradient(135deg, #d6dfda 50%, #1d2723 50%); }
+.fog-page.fog-page.mode-setup .fog-pick[aria-pressed="true"] .fog-tile { animation: ms-pop 0.35s var(--ms-ease); }
+
+/* Time chips */
+.fog-page.fog-page.mode-setup .fog-chip { color: var(--ms-text); background: transparent; border: 1px solid var(--ms-line-2); box-shadow: none; transition: color 0.16s, border-color 0.16s, background 0.16s, transform 0.15s; }
+.fog-page.fog-page.mode-setup .fog-chip:hover { color: var(--ms-gold); border-color: var(--ms-gold); transform: translateY(-1px); }
+.fog-page.fog-page.mode-setup .fog-chip[aria-pressed="true"] { color: var(--ms-ink); background: var(--ms-gold); border-color: var(--ms-gold); box-shadow: none; }
+
+/* AI level box */
+.fog-page.fog-page.mode-setup .fog-panel-box { background: var(--ms-inset); border: 1px solid var(--ms-line); border-radius: 14px; box-shadow: none; animation: ms-rise 0.6s var(--ms-ease) 0.44s backwards; }
+.fog-page.fog-page.mode-setup .fog-row strong { color: var(--ms-strong); }
+.fog-page.fog-page.mode-setup .fog-range { accent-color: var(--ms-gold); }
+.fog-page.fog-page.mode-setup .fog-range::-webkit-slider-runnable-track { background: var(--ms-line-2); }
+.fog-page.fog-page.mode-setup .fog-range::-moz-range-track { background: var(--ms-line-2); }
+.fog-page.fog-page.mode-setup .fog-range::-webkit-slider-thumb { background: var(--ms-gold); border: 2px solid #0b100e; box-shadow: none; }
+.fog-page.fog-page.mode-setup .fog-range::-moz-range-thumb { background: var(--ms-gold); border: 2px solid #0b100e; box-shadow: none; }
+.fog-page.fog-page.mode-setup .fog-hint-text,
+.fog-page.fog-page.mode-setup .fog-status-text { color: var(--ms-muted); }
+
+/* Start button */
+.fog-page.fog-page.mode-setup .fog-start {
+  position: relative; overflow: hidden; color: var(--ms-ink); background: var(--ms-gold); background-image: none; border: 0; border-radius: 12px;
+  box-shadow: none; transition: transform 0.15s ease, filter 0.2s ease; animation: ms-rise 0.6s var(--ms-ease) 0.5s backwards;
+}
+.fog-page.fog-page.mode-setup .fog-start::after { content: ""; position: absolute; top: 0; left: -60%; width: 40%; height: 100%; background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.4), transparent); transform: skewX(-20deg); }
+.fog-page.fog-page.mode-setup .fog-start:hover { transform: translateY(-2px); filter: brightness(1.07); box-shadow: none; }
+.fog-page.fog-page.mode-setup .fog-start:hover::after { left: 130%; transition: left 0.6s ease; }
+.fog-page.fog-page.mode-setup .fog-start:active { transform: scale(0.98); }
+
+.fog-page.fog-page.mode-setup button:focus-visible { outline: 2px solid var(--ms-gold); outline-offset: 3px; }
+
+@media (max-width: 600px) { .fog-page.fog-page.mode-setup .fog-setup-card { padding: 22px 18px; } }
+@media (prefers-reduced-motion: reduce) {
+  .fog-page.mode-setup *, .fog-page.mode-setup *::before, .fog-page.mode-setup *::after { animation: none !important; transition-duration: 0.01ms !important; }
+}
+
+/* fixes */
+.fog-page.fog-page.mode-setup .fog-panel-box { padding: 14px 16px 12px; }
+.fog-page.fog-page.mode-setup .fog-tile--r { color: #66756e; background: linear-gradient(135deg, #d6dfda 50%, #1d2723 50%); }

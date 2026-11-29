@@ -1,6 +1,8 @@
 /* Puzzle ka saara data (rating, attempts, review queue, best scores) browser me save hota hai.
    Abhi localStorage hai. Login aane par yehi functions server se jod dena, baaki code nahi badlega. */
 
+import { getLocalJSON, setLocalJSON } from "./storage"; // per account + goes into cloud backup
+
 const KEY = "qelvaris-puzzles-v1";
 const DAY = 86400000;
 const BOX_DAYS = [1, 3, 7]; // galat puzzle 1, 3, 7 din baad wapas aata hai
@@ -21,8 +23,8 @@ const fresh = () => ({ rating: 1200, attempts: [], queue: {}, bests: {} });
 
 export function loadState() {
   try {
-    const raw = localStorage.getItem(KEY);
-    return raw ? { ...fresh(), ...JSON.parse(raw) } : fresh();
+    const saved = getLocalJSON(KEY, null);
+    return saved && typeof saved === "object" ? { ...fresh(), ...saved } : fresh();
   } catch {
     return fresh();
   }
@@ -30,7 +32,7 @@ export function loadState() {
 
 function save(state) {
   try {
-    localStorage.setItem(KEY, JSON.stringify(state));
+    setLocalJSON(KEY, state);
   } catch {
     /* storage full ya band: ignore */
   }

@@ -130,11 +130,44 @@ export function getStatus(game, viewer) {
   return { over: false, result: null, text: "" };
 }
 
-/* Placeholder opponent for practice mode. It reads the real board (it is a stand-in, not fair play). */
-export function randomMove(game) {
-  const moves = game.chess.moves({ verbose: true });
+const VALUE = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
+
+export function material(game, color) {
+  let total = 0;
+  game.chess.board().forEach((row) => row.forEach((p) => { if (p && p.color === color) total += VALUE[p.type]; }));
+  return total;
+}
+
+/* Practice opponent, level 1 to 5. It reads the real board (a stand-in, not a fair
+ * hidden-information player). Level 1 is random; higher levels grab pieces, find
+ * mate in one and avoid leaving pieces to be captured. */
+export function botMove(game, level = 1) {
+  const chess = game.chess;
+  const moves = chess.moves({ verbose: true });
   if (!moves.length) return null;
-  const caps = moves.filter((m) => m.captured);
-  const pool = caps.length && Math.random() < 0.5 ? caps : moves;
-  return pool[Math.floor(Math.random() * pool.length)];
+  const random = () => moves[Math.floor(Math.random() * moves.length)];
+  if (level <= 1) return random();
+
+  const noise = [0, 5, 2.5, 0.8, 0.2][level - 1];
+  const caution = level >= 4 ? 1 : level === 3 ? 0.6 : 0;
+  let best = null;
+
+  moves.forEach((m) => {
+    let score = (m.captured ? VALUE[m.captured] : 0) + (m.promotion === "q" ? 8 : 0);
+    chess.move({ from: m.from, to: m.to, promotion: m.promotion });
+    if (chess.isCheckmate()) score += 1000;
+    else if (chess.isStalemate()) score -= 4;
+    else if (caution) {
+      let risk = 0;
+      chess.moves({ verbose: true }).forEach((reply) => {
+        if (reply.captured) risk = Math.max(risk, VALUE[reply.captured]);
+      });
+      score -= risk * caution;
+    }
+    chess.undo();
+    score += Math.random() * noise;
+    if (!best || score > best.score) best = { move: m, score };
+  });
+
+  return best.move;
 }

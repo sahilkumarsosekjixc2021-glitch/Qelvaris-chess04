@@ -4,8 +4,10 @@ import { dbAll, dbGet, dbPut, getSetting } from "./storage";
 import { CATEGORIES, CATEGORY_ORDER, parseGame, summarize, winChance } from "./chessUtils";
 import { analyseGame } from "./leaks";
 import { DEPTHS, useExplore } from "./useExplore";
+import NextMoveBars from "./NextMoveBars";
 import "./Analysis.css";
 import "./AnalysisLayout.css"; // naya layout + teal theme (Analysis.css ke baad)
+import "./AnalysisTheme.css"; // Review ke rang + animations (sabse last)
 
 /*
   ANALYSIS: apni reviewed game ko chaal dar chaal dekho.
@@ -412,7 +414,7 @@ export default function AnalysisPage() {
 
         {/* Right: current move + engine */}
         <div className="an-right">
-          <section className="an-card an-movecard">
+          <section key={cursor} className="an-card an-movecard">
             {move && played ? (
               <>
                 <div className="an-row">
@@ -482,23 +484,8 @@ export default function AnalysisPage() {
               </div>
             )}
 
-            {ex.lines.length > 0 && (
-              <ol className="an-lines">
-                {ex.lines.map((line, i) => (
-                  <li key={line.multipv} className={i === 0 ? "is-best" : ""}>
-                    <span className="an-lscore">{formatScore(line)}</span>
-                    <div className="an-lmoves">
-                      {numbered(ex.fen, line.moves).map((tok) => (
-                        <span key={tok.idx}>
-                          {tok.prefix && <i>{tok.prefix}</i>}
-                          <button type="button" onClick={() => ex.playLine(i, tok.idx)}>{tok.san}</button>
-                        </span>
-                      ))}
-                    </div>
-                  </li>
-                ))}
-              </ol>
-            )}
+            {/* Engine ki lines hatayi: ab is position me log kaunse moves khelte hain, uske bars */}
+            <NextMoveBars fen={ex.fen} onPlay={ex.playUci} />
 
             {ex.trail.length > 0 && (
               <div className="an-trail">

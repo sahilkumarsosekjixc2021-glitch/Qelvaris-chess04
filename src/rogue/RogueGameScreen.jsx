@@ -30,6 +30,24 @@ const FILES = "abcdefgh";
 const NAMES = { p: "Pawn", n: "Knight", b: "Bishop", r: "Rook", q: "Queen" };
 const AI_TIMEOUT = 20000;
 
+const ICON = {
+  pad: "M6 11h4M8 9v4M15 12h.01M18 10h.01M17.3 5H6.7a4 4 0 0 0-3.9 3.2L2 15a3 3 0 0 0 5.3 1.8L9 15h6l1.7 1.8A3 3 0 0 0 22 15l-.8-6.8A4 4 0 0 0 17.3 5z",
+  exit: "M10 4H5v16h5M9 12h11M16 8l4 4-4 4",
+  flag: "M5 21V4M5 4c4-2 7 2 13 0v9c-6 2-9-2-13 0",
+  flip: "M4 9V7h15l-3-3M20 15v2H5l3 3",
+  copy: "M9 9h11v11H9zM5 15V4h11",
+  bolt: "M13 2L4 14h7l-1 8 9-12h-7z",
+  target: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z",
+  arrow: "M4 12h16M14 6l6 6-6 6",
+  clock: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2",
+  bars: "M5 20V10M12 20V4M19 20v-7",
+  mask: "M4 5h16v7c0 4-3.5 7-8 8-4.5-1-8-4-8-8zM8.5 10h.01M15.5 10h.01M9 14c1 1 5 1 6 0",
+  info: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 8h.01",
+};
+const Ico = ({ n }) => (
+  <svg className="rx-ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ICON[n]} /></svg>
+);
+
 const fmt = (ms) => {
   const s = Math.max(0, ms) / 1000;
   if (s < 10) return s.toFixed(1);
@@ -75,6 +93,7 @@ export default function RogueGameScreen({ config = {}, requestAiMove, onGameEnd,
   const evCount = useRef(0);
   const [notes, setNotes] = useState([]);
   const [hover, setHover] = useState(null);
+  const [copied, setCopied] = useState("");
 
   const hist = g.history({ verbose: true });
   const last = hist[hist.length - 1];
@@ -241,8 +260,11 @@ export default function RogueGameScreen({ config = {}, requestAiMove, onGameEnd,
       : `${both ? "Both " + NAMES[e.piece] + "s return" : "The " + NAMES[e.piece] + " returns"} to normal`;
   };
 
+  /* Same piece look as the site Board (SVG glyph with outline) */
   const pieceEl = (p) => renderPiece ? renderPiece(p) : (
-    <span className={"rg-pc " + (p.color === "w" ? "w" : "b")}>{GLYPH[p.type]}&#xFE0E;</span>
+    <svg className="rg-svgp" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+      <text className={"rg-qp rg-qp--" + p.color} x="50" y="54" fontSize="84" textAnchor="middle" dominantBaseline="central">{GLYPH[p.type]}{"\uFE0E"}</text>
+    </svg>
   );
 
   const rows = [];
@@ -257,28 +279,100 @@ export default function RogueGameScreen({ config = {}, requestAiMove, onGameEnd,
   const oppColor = pc === "w" ? "b" : "w";
   const statusText = status === "over" ? "Game over" : g.isCheck() ? (myTurn ? "You are in check" : "Rogue is in check") : myTurn ? "Your move" : thinking ? "Rogue is thinking" : "Waiting";
 
-  const strip = (isOpp) => {
-    const col = isOpp ? oppColor : pc, idx = col === "w" ? 0 : 1;
-    const cap = captured[col];
+  const copyPgn = () => {
+    const txt = g.pgn();
+    try { navigator.clipboard.writeText(txt).then(() => setCopied("PGN copied"), () => setCopied("Could not copy")); } catch (e) { setCopied("Could not copy"); }
+    setTimeout(() => setCopied(""), 2200);
+  };
+  const trs = Object.values(g.tr);
+  const chaosPct = trs.length ? Math.round((trs[0].left / (trs[0].rounds * 2)) * 100) : 0;
+  const myName = pc === "w" ? "White" : "Black";
+  const oppName = pc === "w" ? "Black" : "White";
+  const timeLabel = config.timeLabel || (tc ? Math.round(tc.base / 60) + " min" : "No limit");
+  const diffLabel = difficulty[0].toUpperCase() + difficulty.slice(1);
+  const nowStatus = status === "over" ? "Game over" : statusText;
+
+  const clockEl = (idx) => tc ? <span className={"rx-clock" + (times[idx] < 30000 ? " low" : "")}>{fmt(times[idx])}</span> : null;
+  const capEl = (col, isOpp) => {
     const adv = isOpp ? -lead : lead;
-    return (
-      <div className={"rg-strip" + (turn === col && status === "playing" ? " active" : "")}>
-        <div className="rg-av" style={isOpp ? { borderColor: P.color, color: P.color } : null}>{isOpp ? P.glyph : playerName[0].toUpperCase()}</div>
-        <div className="rg-who">
-          <b>{isOpp ? P.name : playerName}</b>
-          <span className="rg-cap">{cap.map((t, i) => <i key={i}>{GLYPH[t]}&#xFE0E;</i>)}{adv > 0 && <em>+{adv}</em>}</span>
-        </div>
-        {tc && <div className={"rg-clock" + (times[idx] < 30000 ? " low" : "")}>{fmt(times[idx])}</div>}
-      </div>
-    );
+    return <span className="rg-cap">{captured[col].map((t, i) => <i key={i}>{GLYPH[t]}&#xFE0E;</i>)}{adv > 0 && <em>+{adv}</em>}</span>;
   };
 
   return (
-    <div className="rg" style={{ "--acc": P.color }}>
-      <div className="rg-main">
-        {strip(true)}
+    <div className="rx" style={{ "--acc": P.color }}>
+      <header className="rx-top">
+        <div className="rx-crumb"><Ico n="pad" /><span>PLAY</span><i>/</i><b>ROGUE AI</b></div>
+        <div className="rx-top-r">
+          <span className="rx-pill"><span className="rx-pill-dot" />Rogue AI {"\u00B7"} {P.name}</span>
+          <button type="button" className="rx-exit" onClick={onExit}><Ico n="exit" />Exit</button>
+        </div>
+      </header>
+
+      <aside className="rx-left">
+        <div className={"rx-card rx-player" + (turn === pc && status === "playing" ? " active" : "")}>
+          <div className="rx-av">{"\u265A\uFE0E"}</div>
+          <div className="rx-pl-main">
+            <b>{playerName} ({myName})</b>
+            <small><span className="rx-dot ok" />Player</small>
+            {capEl(pc, false)}
+          </div>
+          {clockEl(pc === "w" ? 0 : 1)}
+        </div>
+
+        <div className={"rx-card rx-player opp" + (turn === oppColor && status === "playing" ? " active" : "")}>
+          <div className="rx-av" style={{ borderColor: P.color, color: P.color }}>{P.glyph}&#xFE0E;</div>
+          <div className="rx-pl-main">
+            <b>{P.name}</b>
+            <small><span className="rx-dot ok" />AI {"\u00B7"} {diffLabel}</small>
+            {capEl(oppColor, true)}
+          </div>
+          {clockEl(oppColor === "w" ? 0 : 1)}
+          <div className="rx-bubble" aria-live="polite">{msg ? msg.text : P.tag}</div>
+        </div>
+
+        <div className="rx-card rx-status">
+          <h3>CHAOS STATUS</h3>
+          <div className="rx-st-row">
+            <span className={"rx-bolt" + (active.length ? " on" : "")}><Ico n="bolt" /></span>
+            <div>
+              <b>{nowStatus}{thinking && <span className="rg-dots"><i /><i /><i /></span>}</b>
+              <small>
+                {active.length === 0
+                  ? "All pieces move normally"
+                  : (() => {
+                      const cs = [...new Set(active.map((x) => x.color))], t0 = active[0];
+                      return (cs.length > 1 ? "One " + NAMES[t0.piece] + " per side" : who(cs[0]) + " " + NAMES[t0.piece]) + " moves as a " + NAMES[t0.as];
+                    })()}
+              </small>
+            </div>
+          </div>
+          <div className="rx-meter"><i style={{ width: chaosPct + "%" }} /></div>
+          <small className="rx-meter-t">{active.length ? active[0].roundsLeft + " round" + (active[0].roundsLeft > 1 ? "s" : "") + " left" : "Next chaos: unknown"}</small>
+        </div>
+
+        {err && (
+          <div className="rx-err" role="alert"><span>{err}</span><button type="button" onClick={() => setRetry((n) => n + 1)}>Retry</button></div>
+        )}
+
+        <div className="rx-card rx-actions">
+          <button type="button" onClick={() => setFlip((v) => !v)}><Ico n="flip" />Flip board</button>
+          {confirmResign ? (
+            <div className="rx-confirm">
+              <button type="button" className="danger" onClick={() => finish("loss", "resignation")}><Ico n="flag" />Confirm resign</button>
+              <button type="button" onClick={() => setConfirmResign(false)}>Cancel</button>
+            </div>
+          ) : (
+            <button type="button" className="danger" disabled={status !== "playing"} onClick={() => setConfirmResign(true)}><Ico n="flag" />Resign</button>
+          )}
+          <button type="button" onClick={copyPgn}><Ico n="copy" />{copied || "Copy PGN"}</button>
+        </div>
+      </aside>
+
+      <main className="rx-center">
         <div className="rg-boardwrap">
-          <div className="rg-board">
+          <div className={"rg-board" + (active.length ? " is-chaos" : "") + (thinking ? " is-think" : "") + (notes.some((n) => n.kind === "start") ? " is-hit" : "")}>
+            <i className="rg-corner tl" /><i className="rg-corner tr" /><i className="rg-corner bl" /><i className="rg-corner br" />
+            {notes.some((n) => n.kind === "start") && <div className="rg-glitch" key={notes[0].id} aria-hidden="true" />}
             {rows.map(({ sq, dark, f, r, rank, file }) => {
               const p = g.get(sq);
               const ch = p && p.chaos;
@@ -321,7 +415,7 @@ export default function RogueGameScreen({ config = {}, requestAiMove, onGameEnd,
                 <div>
                   {["q", "r", "b", "n"].map((t) => (
                     <button key={t} onClick={() => play({ from: promo.from, to: promo.to, promotion: t }, "me")} aria-label={t}>
-                      <span className={"rg-pc " + (pc === "w" ? "w" : "b")}>{GLYPH[t]}&#xFE0E;</span>
+                      {pieceEl({ type: t, color: pc })}
                     </button>
                   ))}
                 </div>
@@ -329,55 +423,29 @@ export default function RogueGameScreen({ config = {}, requestAiMove, onGameEnd,
             )}
           </div>
         </div>
-        {strip(false)}
-      </div>
+        <div className={"rx-strip" + (myTurn ? " active" : "")}>
+          <div className="rx-av sm">{"\u265A\uFE0E"}</div>
+          <div className="rx-strip-t"><b>{playerName}</b><small>{myName}</small></div>
+          {tc && <span className={"rx-clock sm" + (times[pc === "w" ? 0 : 1] < 30000 ? " low" : "")}><Ico n="clock" />{fmt(times[pc === "w" ? 0 : 1])}</span>}
+        </div>
+      </main>
 
-      <aside className="rg-side">
-        <div className="rg-card rg-opp">
-          <div className="rg-oppTop">
-            <div className="rg-av big">{P.glyph}</div>
-            <div>
-              <h2>{P.name}</h2>
-              <p>{P.tag}</p>
-            </div>
-          </div>
-          <div className="rg-diff" aria-label={"Difficulty " + difficulty}>
-            <span>{difficulty}</span>
-            {[1, 2, 3, 4].map((n) => <i key={n} className={n <= (DIFF[difficulty] || 2) ? "on" : ""} />)}
-          </div>
-          <div className="rg-bubble" aria-live="polite">{msg ? msg.text : "\u00A0"}</div>
+      <aside className="rx-right">
+        <div className="rx-card rx-info">
+          <h3>GAME OBJECTIVE</h3>
+          <div className="rx-row"><span className="rx-big"><Ico n="target" /></span><p>Checkmate {P.name}. Pieces change how they move, so adapt fast.</p></div>
         </div>
 
-        <div className="rg-card rg-status">
-          <span className={"rg-dot" + (thinking ? " pulse" : "")} />
-          <b>{statusText}</b>
-          {thinking && <span className="rg-dots"><i /><i /><i /></span>}
+        <div className="rx-card rx-info">
+          <h3>GAME INFO</h3>
+          <div className="rx-kv"><Ico n="arrow" /><div><small>Move Count</small><b>{Math.ceil(hist.length / 2)}</b></div></div>
+          <div className="rx-kv"><Ico n="bolt" /><div><small>Chaos Events</small><b>{evCount.current}</b></div></div>
+          <div className="rx-kv"><Ico n="bars" /><div><small>AI Level</small><b>{DIFF[difficulty] || 2} {"\u2022"} {diffLabel}</b></div></div>
+          <div className="rx-kv"><Ico n="clock" /><div><small>Time Control</small><b>{timeLabel}</b></div></div>
         </div>
 
-        <div className="rg-card rg-chaos">
-          <h3>Active chaos</h3>
-          {active.length === 0 && <p className="none">All pieces move normally</p>}
-          {active.length > 0 && (() => {
-            const cs = [...new Set(active.map((t) => t.color))], t0 = active[0];
-            return (
-              <div className="row">
-                {cs.map((c) => <span key={c} className={"sw " + c} />)}
-                <span className="tx">{cs.length > 1 ? "One " + NAMES[t0.piece] + " per side" : who(cs[0]) + " " + NAMES[t0.piece]} <i>moves as a</i> {NAMES[t0.as]}</span>
-                <span className="rd">{t0.roundsLeft} rd</span>
-              </div>
-            );
-          })()}
-        </div>
-
-        {err && (
-          <div className="rg-err" role="alert">
-            <span>{err}</span>
-            <button onClick={() => setRetry((n) => n + 1)}>Retry</button>
-          </div>
-        )}
-
-        <div className="rg-card rg-moves">
-          <h3>Moves</h3>
+        <div className="rx-card rx-moves">
+          <h3>MOVES</h3>
           <ol ref={listRef}>
             {pairs.length === 0 && <li className="empty">No moves yet</li>}
             {pairs.map((p, i) => (
@@ -386,17 +454,14 @@ export default function RogueGameScreen({ config = {}, requestAiMove, onGameEnd,
           </ol>
         </div>
 
-        <div className="rg-ctl">
-          <button onClick={() => setFlip((v) => !v)}>Flip board</button>
-          {confirmResign ? (
-            <>
-              <button className="danger" onClick={() => finish("loss", "resignation")}>Confirm resign</button>
-              <button onClick={() => setConfirmResign(false)}>Cancel</button>
-            </>
-          ) : (
-            <button className="danger" disabled={status !== "playing"} onClick={() => setConfirmResign(true)}>Resign</button>
-          )}
-          <button onClick={onExit}>Menu</button>
+        <div className="rx-card rx-info">
+          <h3>GAME MODE</h3>
+          <div className="rx-row"><span className="rx-big"><Ico n="mask" /></span><p><b>Play vs AI</b><br />Total Chaos {"\u00B7"} {P.name}</p></div>
+        </div>
+
+        <div className="rx-card rx-info">
+          <h3>CHAOS RULES</h3>
+          <div className="rx-row"><span className="rx-big"><Ico n="info" /></span><p>Now and then one piece type moves like another for 1 to 3 rounds. Hover a glowing piece to preview its moves.</p></div>
         </div>
       </aside>
     </div>

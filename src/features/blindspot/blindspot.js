@@ -39,35 +39,7 @@ export function computeHeat(records, leakId = "all") {
   return { cells, moves, top };
 }
 
-// Leak id -> Coach lesson (same mapping the Coach's pick uses)
-export const TRAIN_MAP = {
-  hanging: ["basics", "hanging"],
-  "missed-tactics": ["tactics", "forks"],
-  "back-rank": ["tactics", "backrank"],
-  "opening-gaps": ["opening", "develop"],
-  "endgame-conversion": ["endgame", "promote"],
-};
-
-export const COACH_OPEN_KEY = "qv-coach-open";
-
-export function requestCoachLesson(leakId) {
-  const m = TRAIN_MAP[leakId];
-  if (!m) return false;
-  try { sessionStorage.setItem(COACH_OPEN_KEY, JSON.stringify({ courseId: m[0], lessonId: m[1] })); } catch { /* ignore */ }
-  window.dispatchEvent(new CustomEvent("qelvaris-navigate", { detail: "Coach" }));
-  return true;
-}
-
-export function takeCoachLessonRequest() {
-  try {
-    const raw = sessionStorage.getItem(COACH_OPEN_KEY);
-    if (!raw) return null;
-    sessionStorage.removeItem(COACH_OPEN_KEY);
-    return JSON.parse(raw);
-  } catch { return null; }
-}
-
-// DNA skill id -> Leak Lab leak id (to reuse TRAIN_MAP)
+// DNA skill id -> Leak Lab leak id
 export const SKILL_TO_LEAK = {
   tactics: "missed-tactics",
   openings: "opening-gaps",

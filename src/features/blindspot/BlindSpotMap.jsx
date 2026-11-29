@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { LEAK_DEFS } from "../../leaks";
 import { useT } from "../../i18n/i18n";
-import { computeHeat, requestCoachLesson, TRAIN_MAP } from "./blindspot";
+import { computeHeat } from "./blindspot";
 import { bt } from "./strings";
 import "./blindspot.css";
 
@@ -52,7 +52,7 @@ export default function BlindSpotMap({ records }) {
   const maxWeight = ranked.length ? ranked[0][1].weight : 1;
   const lostTotal = Math.round(Object.values(heat.cells).reduce((sum, c) => sum + c.weight, 0));
   const activeLeak = leakId !== "all" ? leakId : cell?.examples?.[0]?.leak;
-  const canTrain = activeLeak && TRAIN_MAP[activeLeak];
+  const canTrain = Boolean(activeLeak);
 
   const toggle = (name) => setSel(sel === name ? null : name);
 
@@ -174,7 +174,7 @@ export default function BlindSpotMap({ records }) {
               )}
 
               {canTrain && (
-                <button className="bs__train" onClick={() => requestCoachLesson(activeLeak)}>
+                <button className="bs__train" onClick={() => window.dispatchEvent(new CustomEvent("qelvaris-subnavigate", { detail: { section: "train" } }))}>
                   {bt("train")}
                   <small>{bt("trainSub")}</small>
                 </button>
