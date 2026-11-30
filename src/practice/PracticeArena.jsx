@@ -8,8 +8,8 @@ import { lineToCp } from "../study/studyScoring";
 import { AI_PROFILES, DEFAULT_PROFILE_ID, OBJECTIVES, PRACTICE_POSITIONS, PRACTICE_VERSION } from "./practicePositions";
 import { fmtEval, KIND, moveNumberLabel, reviewSession } from "./practiceReview";
 import { loadSessions, saveSession } from "./practiceStorage";
-import ChipRow from "../shell/ChipRow";
 import "./PracticeArena.css";
+import "../middlegames/LabPages.css";
 
 /* ---------- Positions ek baar chess.js se verify hote hain ---------- */
 
@@ -620,205 +620,178 @@ function ArenaInner({ startPositionId }) {
   const pageItems = visiblePositions.slice(safePage * PAGE_SIZE, safePage * PAGE_SIZE + PAGE_SIZE);
 
   const doneCount = new Set(sessions.filter((s) => s.status === "completed").map((s) => s.positionId)).size;
-  const sideLabel = sideChoice === "auto" ? "Auto" : sideChoice === "white" ? "White" : "Black";
+
+  function filterBy(setter) {
+    return (value) => {
+      setter(value);
+      setPage(0);
+    };
+  }
+
+  const weakEngine = engine === "ready" && engineName !== "Stockfish";
 
   return (
-    <div className="qa-home">
+    <div className="lx lx-practice">
       {engine === "off" && (
-        <p className="qa-banner is-bad">
+        <p className="lx-alert">
           No engine could be started{getEngineError() ? ` (${getEngineError()})` : ""}, so matches cannot start. Open the browser
           console (F12) and send me what it says.
         </p>
       )}
-      {engine === "ready" && engineName !== "Stockfish" && (
-        <p className="qa-banner">
-          Playing against the {engineName.toLowerCase()}. It is much weaker than Stockfish, so even "Maximum" is beatable.
-          Connect Stockfish for a stronger opponent (see README.txt).
-        </p>
-      )}
 
       {resumable && (
-        <section className="qa-resume">
-          <div className="qa-resume-text">
-            <span className="qa-kicker">Unfinished game</span>
+        <section className="lx-strip">
+          <div>
+            <span className="lx-kicker">Unfinished game</span>
             <b>{resumable.title}</b>
-            <span className="qo-meta">{resumable.moves.length} plies · {dateText(resumable.startedAt)}</span>
+            <span className="lx-mut">{resumable.moves.length} plies · {dateText(resumable.startedAt)}</span>
           </div>
-          <div className="qa-actions">
-            <button className="qa-go" disabled={engine !== "ready"} onClick={() => setActive(resumable)}>Resume</button>
-            <button className="qa-ghost" onClick={() => discard(resumable)}>Discard</button>
+          <div className="lx-strip-actions">
+            <button type="button" className="lx-gold" disabled={engine !== "ready"} onClick={() => setActive(resumable)}>Resume</button>
+            <button type="button" className="lx-line" onClick={() => discard(resumable)}>Discard</button>
           </div>
         </section>
       )}
 
-      <div className="qa-split">
-        <aside className="qa-setup-card" aria-label="Match setup">
-          <div className="qa-setup-head">
-            <h3>Match setup</h3>
-            <span className={`qa-engine is-${engine}`}>
-              <i /> {engine === "ready" ? engineName || "Engine ready" : engine === "off" ? "Engine off" : "Starting engine…"}
-            </span>
+      {focusPos && (
+        <section className="lx-strip">
+          <div>
+            <span className="lx-kicker">From your lesson</span>
+            <b>{focusPos.title}</b>
+            <span className="lx-mut">{focusPos.opening} · {focusPos.turn === "w" ? "White" : "Black"} to move</span>
           </div>
-
-          <div className="qa-field" role="radiogroup" aria-label="AI strength">
-            <span className="qa-kicker">AI strength</span>
-            <div className="qa-levels4">
-              {AI_PROFILES.map((p, i) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={profileId === p.id}
-                  className={`qa-lv ${profileId === p.id ? "is-on" : ""}`}
-                  onClick={() => setProfileId(p.id)}
-                >
-                  <span className="qa-bars" aria-hidden="true">
-                    {[0, 1, 2, 3].map((n) => (
-                      <i key={n} className={n <= i ? "on" : ""} />
-                    ))}
-                  </span>
-                  <b>{p.name}</b>
-                </button>
-              ))}
-            </div>
-            <p className="qa-hint">{profile.note} Levels are not calibrated to ratings yet.</p>
+          <div className="lx-strip-actions">
+            <button type="button" className="lx-gold" disabled={engine !== "ready"} onClick={() => start(focusPos)}>Start this match →</button>
           </div>
+        </section>
+      )}
 
-          <div className="qa-field" role="radiogroup" aria-label="You play">
-            <span className="qa-kicker">You play</span>
-            <div className="qa-seg">
-              {[["auto", "Side to move"], ["white", "White"], ["black", "Black"]].map(([v, label]) => (
-                <button
-                  key={v}
-                  type="button"
-                  role="radio"
-                  aria-checked={sideChoice === v}
-                  className={sideChoice === v ? "is-on" : ""}
-                  onClick={() => setSideChoice(v)}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="qa-stats3">
-            <div><strong>{BUILT.list.length}</strong><span>positions</span></div>
-            <div><strong>{doneCount}</strong><span>finished</span></div>
-            <div><strong>{sideLabel}</strong><span>you play</span></div>
-          </div>
-
-          {focusPos && (
-            <div className="qa-focus">
-              <span className="qa-kicker">From your lesson</span>
-              <b>{focusPos.title}</b>
-              <span className="qo-meta">{focusPos.opening} · {focusPos.turn === "w" ? "White" : "Black"} to move</span>
-              <button className="qa-go qa-go--wide" disabled={engine !== "ready"} onClick={() => start(focusPos)}>
-                Start this match →
+      <section className="lx-setup" aria-label="Match setup">
+        <div className="lx-field">
+          <span className="lx-kicker" id="lx-strength">AI strength</span>
+          <div className="lx-seg" role="radiogroup" aria-labelledby="lx-strength">
+            {AI_PROFILES.map((p, i) => (
+              <button key={p.id} type="button" role="radio" aria-checked={profileId === p.id} className={profileId === p.id ? "is-on" : ""} onClick={() => setProfileId(p.id)}>
+                <span className="lx-signal" aria-hidden="true">
+                  {[0, 1, 2, 3].map((n) => (
+                    <i key={n} className={n <= i ? "on" : ""} />
+                  ))}
+                </span>
+                {p.name}
               </button>
-            </div>
-          )}
-        </aside>
-
-        <section className="qa-positions" aria-label="Positions">
-          <ChipRow
-            items={openingItems}
-            total={BUILT.list.length}
-            value={openingFilter}
-            onChange={(name) => {
-              setOpeningFilter(name);
-              setPage(0);
-            }}
-            visible={4}
-          />
-
-          <div className="qa-filterbar">
-            <div className="ld-seg" role="group" aria-label="Level">
-              {["All", ...levelList].map((l) => (
-                <button
-                  key={l}
-                  type="button"
-                  className={levelFilter === l ? "is-on" : ""}
-                  aria-pressed={levelFilter === l}
-                  onClick={() => {
-                    setLevelFilter(l);
-                    setPage(0);
-                  }}
-                >
-                  {l === "All" ? "All levels" : l}
-                </button>
-              ))}
-            </div>
-            <span className="qa-count">
-              {visiblePositions.length} {visiblePositions.length === 1 ? "position" : "positions"}
-            </span>
-          </div>
-
-          {visiblePositions.length === 0 && (
-            <div className="qo-empty">
-              <h3>No positions match these filters</h3>
-              <p>Try another opening or level.</p>
-            </div>
-          )}
-
-          <div className="qa-grid">
-            {pageItems.map((pos) => (
-              <article className={`qa-pcard ${focusPos?.id === pos.id ? "is-focus" : ""}`} key={pos.id}>
-                <div className="qa-ptop">
-                  <span className="qa-diff">{pos.difficulty}</span>
-                  <span className="qa-side">
-                    <i className={pos.turn === "w" ? "is-w" : "is-b"} aria-hidden="true" />
-                    {pos.turn === "w" ? "White" : "Black"} to move
-                  </span>
-                </div>
-                <div className="qa-pthumb" aria-hidden="true">
-                  <Board fen={pos.fen} flipped={pos.turn === "b"} showCoords={false} />
-                </div>
-                <div className="qa-ptext">
-                  {pos.opening && <span className="qa-popen">{pos.opening}</span>}
-                  <h4>{pos.title}</h4>
-                  <p>{pos.blurb}</p>
-                </div>
-                <div className="qa-pfoot">
-                  <span className="qa-goal">{OBJECTIVES[pos.objective].label}</span>
-                  <button className="qa-go" disabled={engine !== "ready"} onClick={() => start(pos)}>Play →</button>
-                </div>
-              </article>
             ))}
           </div>
+        </div>
 
-          {pages > 1 && (
-            <div className="ld-pager qa-pager" role="navigation" aria-label="Pages">
-              <button type="button" aria-label="Previous page" disabled={safePage === 0} onClick={() => setPage(safePage - 1)}>‹</button>
-              {Array.from({ length: pages }, (_, i) => (
-                <button key={i} type="button" className={i === safePage ? "is-on" : ""} aria-current={i === safePage ? "page" : undefined} onClick={() => setPage(i)}>
-                  {i + 1}
-                </button>
-              ))}
-              <button type="button" aria-label="Next page" disabled={safePage >= pages - 1} onClick={() => setPage(safePage + 1)}>›</button>
-            </div>
-          )}
+        <div className="lx-field">
+          <span className="lx-kicker" id="lx-side">You play</span>
+          <div className="lx-seg" role="radiogroup" aria-labelledby="lx-side">
+            {[["auto", "Side to move"], ["white", "White"], ["black", "Black"]].map(([v, label]) => (
+              <button key={v} type="button" role="radio" aria-checked={sideChoice === v} className={sideChoice === v ? "is-on" : ""} onClick={() => setSideChoice(v)}>
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
 
-          {BUILT.list.length === 0 && <div className="qo-empty">No valid positions found.</div>}
+        <div className="lx-note">
+          <span>{profile.note}</span>
+          <span className={`lx-engine is-${engine} ${weakEngine ? "is-weak" : ""}`}>
+            <i aria-hidden="true" />
+            {engine === "checking" && "Starting engine…"}
+            {engine === "off" && "Engine off"}
+            {engine === "ready" && (weakEngine
+              ? `${engineName || "Built-in engine"}: much weaker than Stockfish, so even Maximum is beatable.`
+              : "Stockfish ready.")}
+            {" "}Levels are not calibrated to ratings yet.
+          </span>
+        </div>
+      </section>
 
-          {finished.length > 0 && (
-            <section className="qa-history">
-              <span className="qa-kicker">Recent games</span>
-              <ul>
-                {finished.map((s) => (
-                  <li key={s.id}>
-                    <span>
-                      <b>{s.title}</b>
-                      <span className="qo-meta"> · {resultHeadline(s)} {dateText(s.completedAt)}</span>
-                    </span>
-                    <button className="qa-link" onClick={() => setActive(s)}>{s.review ? "View review" : "Open"}</button>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-        </section>
+      <div className="lx-filters">
+        <select className="lx-select" aria-label="Opening" value={openingFilter} onChange={(e) => filterBy(setOpeningFilter)(e.target.value)}>
+          <option value="All">All openings ({BUILT.list.length})</option>
+          {openingItems.map((o) => (
+            <option key={o.name} value={o.name}>{o.name} ({o.count})</option>
+          ))}
+        </select>
+        <div className="lx-seg" role="group" aria-label="Level">
+          {["All", ...levelList].map((l) => (
+            <button key={l} type="button" className={levelFilter === l ? "is-on" : ""} aria-pressed={levelFilter === l} onClick={() => filterBy(setLevelFilter)(l)}>
+              {l === "All" ? "All levels" : l}
+            </button>
+          ))}
+        </div>
+        <span className="lx-count" aria-live="polite">
+          {visiblePositions.length} {visiblePositions.length === 1 ? "position" : "positions"} · {doneCount} finished
+        </span>
       </div>
+
+      {visiblePositions.length === 0 && (
+        <div className="lx-empty">
+          <h3>{BUILT.list.length === 0 ? "No valid positions found" : "No positions match these filters"}</h3>
+          {BUILT.list.length > 0 && <p>Try another opening or level.</p>}
+        </div>
+      )}
+
+      <div className="lx-grid lx-grid--practice" key={`${openingFilter}-${levelFilter}-${safePage}`}>
+        {pageItems.map((pos, i) => {
+          // Preview usi side se dikhta hai jis side se aap kheloge
+          const viewSide = sideChoice === "auto" ? pos.turn : sideChoice === "white" ? "w" : "b";
+          return (
+            <article className={`lx-card ${focusPos?.id === pos.id ? "is-focus" : ""}`} style={{ "--i": i }} key={pos.id}>
+              <div className="lx-board" aria-hidden="true">
+                <Board fen={pos.fen} flipped={viewSide === "b"} showCoords={false} />
+              </div>
+              <div className="lx-card-top">
+                <span className="lx-level">{pos.difficulty}</span>
+                <span className="lx-turn">
+                  <i className={pos.turn === "w" ? "is-w" : "is-b"} aria-hidden="true" />
+                  {pos.turn === "w" ? "White" : "Black"} to move
+                </span>
+              </div>
+              <div className="lx-card-text">
+                {pos.opening && <span className="lx-mut">{pos.opening}</span>}
+                <h4>{pos.title}</h4>
+                <p>{pos.blurb}</p>
+              </div>
+              <div className="lx-foot">
+                <span className="lx-mut">{OBJECTIVES[pos.objective].label}</span>
+                <button type="button" className="lx-gold" disabled={engine !== "ready"} onClick={() => start(pos)}>Play →</button>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+
+      {pages > 1 && (
+        <div className="lx-pager" role="navigation" aria-label="Pages">
+          <button type="button" aria-label="Previous page" disabled={safePage === 0} onClick={() => setPage(safePage - 1)}>‹</button>
+          {Array.from({ length: pages }, (_, i) => (
+            <button key={i} type="button" className={i === safePage ? "is-on" : ""} aria-current={i === safePage ? "page" : undefined} onClick={() => setPage(i)}>
+              {i + 1}
+            </button>
+          ))}
+          <button type="button" aria-label="Next page" disabled={safePage >= pages - 1} onClick={() => setPage(safePage + 1)}>›</button>
+        </div>
+      )}
+
+      {finished.length > 0 && (
+        <section className="lx-panel lx-history">
+          <h3>Recent games</h3>
+          <ul>
+            {finished.map((x) => (
+              <li key={x.id}>
+                <span>
+                  <b>{x.title}</b>
+                  <span className="lx-mut"> · {resultHeadline(x)} {dateText(x.completedAt)}</span>
+                </span>
+                <button type="button" className="lx-line lx-line--gold" onClick={() => setActive(x)}>{x.review ? "View review" : "Open"}</button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }

@@ -10,8 +10,7 @@ import { getVisibility, createVisibleFen } from "./fogVisibility";
 import "./FogOfWar.css";
 import "./FogOfWarArena.css";
 import FogIcon from "./FogIcons";
-import ModeSetup from "../shared/ModeSetup";
-import background from "./assets/fog-bg.webp";
+import FogSetup from "./FogSetup";
 import pawnWhite from "./assets/fog-pawn-w.webp";
 import pawnBlack from "./assets/fog-pawn-b.webp";
 
@@ -740,26 +739,9 @@ if (status.state === "checkmate" || status.state === "stalemate") {
   // SETUP SCREEN
   if (!gameStarted) {
     return (
-      <ModeSetup
-        title="Fog of War"
-        icon={<FogIcon name="eye" />}
-        background={background}
-        accent="#6fe3d8"
-        base="#0b1726"
-        objective="Discover and outplay your opponent!"
-        rules={[
-          "Only the squares your pieces can see are revealed.",
-          "Pieces outside visibility are hidden.",
-          "Pawns see ahead, and diagonally only when they can capture.",
-          "Checkmate wins the game.",
-        ]}
-        modes={[
-          { id: "ai", label: "vs AI" },
-          { id: "local", label: "Friend" },
-        ]}
-        mode={gameMode}
+      <FogSetup
+        gameMode={gameMode}
         onModeChange={setGameMode}
-        aiName="VectorCheck"
         side={selectedSide}
         onSideChange={setSelectedSide}
         times={TIME_OPTIONS}

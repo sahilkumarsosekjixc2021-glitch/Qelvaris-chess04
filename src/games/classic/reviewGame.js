@@ -5,6 +5,7 @@ import { buildCandidates, seedTraining } from "../../lab";
 import { analyseGame as buildRecord } from "../../leaks";
 import { makeGameRecord, saveReviewedGame } from "../../library";
 import { dbAll, getSetting } from "../../storage";
+import { resolveDepth } from "../../analysisDepth";
 import { betterLabel, explainMoment } from "../../story";
 import { PERSONALITIES } from "./bot";
 import { MIN_SAVE_PLIES } from "./constants";
@@ -39,10 +40,7 @@ export async function reviewGame({ chess, cfg, result, onProgress, registerEngin
   const parsed = parseGame(chess.pgn());
 
   /* Paywall ka depth limit lagana ho to yahin: clampDepth() (features/billing/paywall) */
-  const depth =
-    Number(await getSetting("analysis-depth", null)) ||
-    Number(await getSetting("engineDepth", 12)) ||
-    12;
+  const depth = await resolveDepth();
 
   onProgress(0, parsed.fens.length);
 

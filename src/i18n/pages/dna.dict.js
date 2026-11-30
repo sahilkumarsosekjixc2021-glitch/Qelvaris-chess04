@@ -1,5 +1,8 @@
 export const D = {
   es: {
+    "Download DNA card": "Descargar tarjeta ADN", "Close": "Cerrar", "Preparing your card...": "Preparando tu tarjeta...",
+    "Could not create the image. Please try again.": "No se pudo crear la imagen. Inténtalo de nuevo.",
+    "Download PNG": "Descargar PNG", "Strongest skill": "Habilidad más fuerte", "Skill highlights": "Resumen de habilidades",
     "30 days": "30 días", "90 days": "90 días", "All time": "Todo el tiempo",
     "Six chess skills radar chart": "Gráfico de radar de seis habilidades de ajedrez",
     "Reading your chess history...": "Leyendo tu historial de ajedrez...",
@@ -41,6 +44,9 @@ export const D = {
     "QELVARIS": "QELVARIS", "PLAYER DNA": "ADN DEL JUGADOR", "Built from your reviewed games": "Creado a partir de tus partidas revisadas",
   },
   hi: {
+    "Download DNA card": "DNA कार्ड डाउनलोड करें", "Close": "बंद करें", "Preparing your card...": "आपका कार्ड तैयार हो रहा है...",
+    "Could not create the image. Please try again.": "इमेज नहीं बन सकी। कृपया फिर कोशिश करें।",
+    "Download PNG": "PNG डाउनलोड करें", "Strongest skill": "सबसे मज़बूत स्किल", "Skill highlights": "स्किल की झलक",
     "30 days": "30 दिन", "90 days": "90 दिन", "All time": "पूरा समय",
     "Six chess skills radar chart": "शतरंज की छह स्किल का रडार चार्ट",
     "Reading your chess history...": "आपका शतरंज इतिहास पढ़ा जा रहा है...",

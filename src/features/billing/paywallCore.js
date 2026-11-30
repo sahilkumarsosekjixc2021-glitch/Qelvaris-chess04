@@ -7,7 +7,28 @@ export const LIMITS = {
   middlegameFree: 5,     // first N Middlegame Lab lessons
   topLeaks: 3,           // leaks a free player can open
   dnaDays: 30,           // DNA history window
+  freeDepth: 12,         // engine depth a free player may use ("Quick" analysis)
+  freeAiProfiles: ["ai_easy", "ai_medium"], // Practice opponents a free player may pick (ids from practicePositions.js)
+  freeAiDefault: "ai_medium",               // opponent preselected for a free player (must be in freeAiProfiles)
 };
+
+// Which features are locked for free players. true = locked, false = open to everyone (switch one off here).
+// Names are the ones pages pass to isLocked("...") / useLocked("...") / tryOpenDaily("...", ...).
+export const GATES = {
+  reviews: true,
+  explore: true,
+  rule: true,
+  leaks: true,
+  puzzles: true,
+  analysis: true,
+  dna: true,
+  repertoire: true,
+  middlegame: true,
+  practice: true,
+  accounts: true,
+  autobackup: true,
+};
+export const gateOn = (gate) => GATES[gate] === true;
 
 // What the upgrade card can talk about
 export const PRO_REASONS = ["reviews", "explore", "rule", "leaks", "puzzles", "analysis", "dna", "repertoire", "middlegame", "practice", "accounts", "autobackup"];

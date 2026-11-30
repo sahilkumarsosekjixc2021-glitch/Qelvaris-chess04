@@ -6,7 +6,7 @@ import EchoPiece from "./EchoPieces";
 import { CapturedTray, DuelSide, EchoHistory, FootprintLegend, SoundIndicator, formatTime } from "./EchoPanels";
 import { ECHO_CONFIG, PIECE_NAMES } from "./echoConfig";
 import useEchoTrace from "./useEchoTrace";
-import ModeSetup from "../shared/ModeSetup";
+import EchoSetup from "./EchoSetup";
 import ModeResult, { usePositionLog } from "../shared/ModeResult";
 import background from "./assets/echo-bg.webp";
 
@@ -111,32 +111,11 @@ export default function EchoTrace({
 
   if (!match) {
     return (
-      <ModeSetup
-        title="Echo-Trace"
-        icon={<EchoIcon name="echo" />}
-        background={background}
-        accent="#5fdcb0"
-        base="#07150f"
-        calm={!effectsOn}
-        objective="Hunt the hidden army by sound and footprints."
-        rules={[
-          "You only see your own pieces.",
-          "Opponent moves leave fading footprints.",
-          "Each piece type has its own sound.",
-          "A move the real board rejects can be retried.",
-          "Checkmate wins the game.",
-        ]}
-        modes={[
-          { id: "ai", label: "vs AI" },
-          { id: "friend", label: "Friend" },
-        ]}
-        mode={gameMode}
+      <EchoSetup
+        gameMode={gameMode}
         onModeChange={setGameMode}
-        aiName="Echo Bot"
         side={side}
         onSideChange={setSide}
-        sideInLocal={false}
-        localNote="Pass and play on one screen. A cover appears between turns so nobody sees the other army."
         times={TIME_OPTIONS}
         timeId={timeId}
         onTimeChange={setTimeId}
@@ -147,12 +126,10 @@ export default function EchoTrace({
         themes={BOARD_THEMES}
         themeId={theme.id}
         onThemeChange={setThemeId}
-        menu={
-          <>
-            <button type="button" onClick={toggleSound}>Sound: {soundOn ? "On" : "Off"}</button>
-            <button type="button" onClick={toggleEffects}>Animations: {effectsOn ? "On" : "Off"}</button>
-          </>
-        }
+        soundOn={soundOn}
+        onToggleSound={toggleSound}
+        effectsOn={effectsOn}
+        onToggleEffects={toggleEffects}
         onStart={startFromSetup}
         onBack={onBack}
       />

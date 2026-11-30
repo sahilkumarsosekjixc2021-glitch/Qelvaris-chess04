@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import BitBoard from "./BitBoard";
 import BitIcon from "./BitIcons";
-import ModeSetup from "../shared/ModeSetup";
-import setupBackground from "./assets/bit-bg.webp";
+import BitFlipSetup from "./BitFlipSetup";
 
 import {
   createInitialBoard,
@@ -18,6 +17,7 @@ import {
 import { chooseAiMove } from "./bitflipAI.js";
 
 import "./BitFlip.css";
+import "./BitFlipSetup.css";
 
 const GLITCH_EVERY = 8;
 const GLITCH_DELAY = 750;
@@ -1020,30 +1020,11 @@ export default function BitFlip({ onBack }) {
 
   if (phase === "setup") {
     return (
-      <ModeSetup
-        title="BitFlip"
-        icon={<BitIcon name="chip" />}
-        background={setupBackground}
-        accent="#5fe08a"
-        base="#08180f"
-        calm={!effectsOn}
-        objective="Make your moves and survive the glitch."
-        rules={[
-          `The grid shifts every ${GLITCH_EVERY} plies (${GLITCH_EVERY / 2} moves each).`,
-          "A shift can change where pieces stand.",
-          "Watch the Grid Stability bar and plan ahead.",
-          "Checkmate wins the game.",
-        ]}
-        modes={[
-          { id: "ai", label: "vs AI" },
-          { id: "friend", label: "Friend" },
-        ]}
-        mode={gameMode}
+      <BitFlipSetup
+        gameMode={gameMode}
         onModeChange={setGameMode}
-        aiName="BitFlip AI"
         side={selectedSide}
         onSideChange={setSelectedSide}
-        sideInLocal={false}
         times={TIME_OPTIONS}
         timeId={timeId}
         onTimeChange={setTimeId}
@@ -1051,12 +1032,9 @@ export default function BitFlip({ onBack }) {
         levelNames={AI_LEVELS}
         levelHint={AI_LEVEL_HINTS[aiLevel - 1]}
         onLevelChange={setAiLevel}
-        menu={
-          <button type="button" onClick={toggleEffects}>
-            Animations: {effectsOn ? "On" : "Off"}
-          </button>
-        }
-        startLabel="Start BitFlip"
+        effectsOn={effectsOn}
+        onToggleEffects={toggleEffects}
+        glitchEvery={GLITCH_EVERY}
         onStart={() => startGame()}
         onBack={onBack}
       />

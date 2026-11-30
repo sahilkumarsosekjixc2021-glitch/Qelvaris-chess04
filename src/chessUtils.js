@@ -1,6 +1,7 @@
 import { Chess } from "chess.js";
 import { findOpening, isBookMove } from "./openings";
 import { gradeMoves, moverWin, moveAccuracy } from "./grading";
+import { winChance, MATE_SCORE } from "./grading";
 
 /* ---------- Move labels ---------- */
 
@@ -39,22 +40,59 @@ export const KEY_CATEGORIES = ["Brilliant", "Great", "Miss", "Mistake", "Blunder
 // Win chance / accuracy / grading rules ab grading.js mein hain (Node tests ke liye pure file).
 export { winChance, moverWin, moveAccuracy } from "./grading";
 
-function combine(list) {
-  if (!list.length) return null;
+const clamp = (value, lo, hi) => Math.max(lo, Math.min(hi, value));
+
+function stdDev(list) {
   const mean = list.reduce((a, b) => a + b, 0) / list.length;
-  const harmonic = list.length / list.reduce((a, b) => a + 1 / Math.max(b, 1), 0);
+  return Math.sqrt(list.reduce((a, b) => a + (b - mean) ** 2, 0) / list.length);
+}
+
+/*
+  Lichess-style move weights: a move played in a calm position matters less than one played while the
+  evaluation is swinging. weights[i] belongs to moves[i]. Returns null when the game has no full set of
+  scores (old saved games, pending moves), and the plain average is used instead.
+*/
+function volatilityWeights(moves) {
+  if (moves.length < 2) return null;
+  const seq = [];
+
+  for (const move of moves) {
+    if (!move || typeof move.evalBefore !== "number") return null;
+    seq.push(winChance(move.evalBefore));
+  }
+
+  const last = moves[moves.length - 1];
+  if (typeof last.evalAfter !== "number") return null;
+  seq.push(winChance(last.evalAfter));
+
+  const n = seq.length;
+  const size = clamp(Math.floor(n / 10), 2, 8);
+  const windows = [];
+  for (let i = 0; i < size - 2; i += 1) windows.push(seq.slice(0, size));
+  for (let i = 0; i + size <= n; i += 1) windows.push(seq.slice(i, i + size));
+
+  return windows.slice(0, n - 1).map((w) => clamp(stdDev(w), 0.5, 12));
+}
+
+/* items = [{ acc, weight }]. Mean of (weighted mean, harmonic mean): the harmonic part punishes one bad move. */
+function combine(items) {
+  if (!items.length) return null;
+  const totalWeight = items.reduce((a, b) => a + b.weight, 0);
+  const mean = items.reduce((a, b) => a + b.acc * b.weight, 0) / totalWeight;
+  const harmonic = items.length / items.reduce((a, b) => a + 1 / Math.max(b.acc, 1), 0);
   return Math.round(((mean + harmonic) / 2) * 10) / 10;
 }
 
 export function summarize(moves) {
   const counts = { w: {}, b: {} };
   const accs = { w: [], b: [] };
+  const weights = volatilityWeights(moves);
 
-  for (const move of moves) {
-    if (!move || move.cat === "Pending") continue;
+  moves.forEach((move, index) => {
+    if (!move || move.cat === "Pending") return;
     counts[move.color][move.cat] = (counts[move.color][move.cat] || 0) + 1;
-    accs[move.color].push(moveAccuracy(move.winLoss ?? 0));
-  }
+    accs[move.color].push({ acc: moveAccuracy(move.winLoss ?? 0), weight: weights ? weights[index] : 1 });
+  });
 
   return { counts, acc: { w: combine(accs.w), b: combine(accs.b) } };
 }
@@ -63,7 +101,7 @@ export function formatEval(score) {
   if (typeof score !== "number" || !Number.isFinite(score)) return "—";
   const abs = Math.abs(score);
 
-  if (abs >= 90) {
+  if (abs >= MATE_SCORE) {
     const n = Math.round(100 - abs);
     return n <= 0 ? "Mate" : `${score > 0 ? "+" : "-"}M${n}`;
   }
@@ -265,4 +303,4 @@ export function fromLegacyAnalysis(analysis, parsed) {
       pv: item.bestVariation || "",
     };
   });
-}
+}

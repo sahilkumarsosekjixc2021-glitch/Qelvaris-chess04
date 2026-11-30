@@ -1,5 +1,8 @@
 export const D = {
   es: {
+    "System": "Sistema", "Dark": "Oscuro", "Light": "Claro", "Look": "Aspecto", "Appearance": "Apariencia",
+    "Pick a theme. “System” follows your phone or computer and changes by itself at night.": "Elige un tema. «Sistema» sigue tu móvil u ordenador y cambia solo por la noche.",
+    "Saved on this device. Your choice stays when you come back.": "Guardado en este dispositivo. Tu elección se mantiene cuando vuelvas.",
     "Usernames saved.": "Usuarios guardados.",
     "Backup downloaded.": "Copia de seguridad descargada.",
     "Could not create the backup.": "No se pudo crear la copia de seguridad.",
@@ -79,6 +82,9 @@ export const D = {
     "Monthly progress PDF": "PDF mensual de progreso",
   },
   hi: {
+    "System": "सिस्टम", "Dark": "डार्क", "Light": "लाइट", "Look": "लुक", "Appearance": "दिखावट",
+    "Pick a theme. “System” follows your phone or computer and changes by itself at night.": "थीम चुनें। “सिस्टम” आपके फ़ोन या कंप्यूटर के अनुसार चलता है और रात में अपने आप बदल जाता है।",
+    "Saved on this device. Your choice stays when you come back.": "इस डिवाइस पर सहेजा गया। लौटने पर आपकी पसंद वैसी ही रहेगी।",
     "Usernames saved.": "यूज़रनेम सेव हो गए।",
     "Backup downloaded.": "बैकअप डाउनलोड हो गया।",
     "Could not create the backup.": "बैकअप नहीं बन सका।",

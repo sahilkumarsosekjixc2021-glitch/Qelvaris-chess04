@@ -1,24 +1,26 @@
 import { makeEval, parseInfoLine, terminalEval } from "./chessUtils";
+import { moverWin, playedOutcome } from "./grading";
 
 export const ENGINE_URL = "/stockfish/stockfish-19-lite-single.js";
 
 /*
   Two-pass analysis.
   Pass 1: every position gets a quick search (depth). Pass 2: only the moves that look wrong, or that
-  look like "the only move", are searched again deeper (depth + 6, MultiPV 3). A shallow search is
+  look like "the only move", are searched again deeper (depth + 4, MultiPV 3). A shallow search is
   noisy, so a false Blunder or a missed Brilliant is usually settled by the second look. Only about a
   third of the positions are ever searched twice, so the game is not much slower.
 
-  Depth 8 (the old default) was too shallow: good moves looked like mistakes.
+  Depth 8-10 was too shallow: good moves looked like mistakes. 14 is the default now.
 */
-export const DEFAULT_DEPTH = 12;
-const REFINE_EXTRA_DEPTH = 6; // second look = base depth + this
-const REFINE_MAX_DEPTH = 20;
+export const DEFAULT_DEPTH = 14;
+const REFINE_EXTRA_DEPTH = 4; // second look = base depth + this
+const REFINE_MAX_DEPTH = 22;
 const REFINE_ROUNDS = 3; // a deeper position can change its neighbour's verdict, so look again (max 3 times)
-const REFINE_LOSS = 5; // win% lost that makes a move worth a second look
+const REFINE_LOSS = 4; // win% lost that makes a move worth a second look
 const REFINE_ONLY_MOVE = 10; // best move is this much better than the 2nd best: check it is really the only move
 const REFINE_SHARE = 0.35; // at most this share of the positions is searched a second time
 const REFINE_MIN_CAP = 8;
+const HASH_MB = 32; // default is 16 MB; a bigger table makes depth 14+ searches faster
 
 /*
   Games import karte waqt (Add games) 30-100 games ek saath analyse hoti hain, aur wahan har game ka doosra
@@ -27,15 +29,9 @@ const REFINE_MIN_CAP = 8;
 */
 export const IMPORT_REFINE = { extraDepth: 3, share: 0.2, rounds: 1, maxPositions: 14 };
 
-/* Same win% curve the grader uses (score is in pawns, White POV). Kept here so engine.js needs nothing new. */
-function moverWin(score, color) {
-  const cp = Math.max(-10, Math.min(10, color === "w" ? score : -score)) * 100;
-  return 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cp)) - 1);
-}
-
 const uciOf = (move) => move.from + move.to + (move.promotion || "");
 
-/* How wrong was move i, judged the same way the grader does (same search when possible). */
+/* How wrong was move i, judged exactly the way the grader does (same helper, same cap). */
 function moveStats(parsed, evals, i) {
   const move = parsed.moves[i];
   const before = evals[i];
@@ -44,13 +40,11 @@ function moveStats(parsed, evals, i) {
 
   const top = before.lines[0];
   const played = uciOf(move);
-  const playedLine = before.lines.find((line) => line.uci === played);
   const isTop = top.uci === played;
+  const outcome = playedOutcome(before, after, played, move.color);
 
-  const winBefore = moverWin(top.score, move.color);
-  const winAfter = moverWin((playedLine || after.lines[0]).score, move.color);
-  const loss = isTop ? 0 : Math.max(0, winBefore - winAfter);
-  const gap = isTop && before.lines[1] ? winBefore - moverWin(before.lines[1].score, move.color) : 0;
+  const loss = isTop ? 0 : Math.max(0, outcome.winBefore - outcome.win);
+  const gap = isTop && before.lines[1] ? outcome.winBefore - moverWin(before.lines[1].score, move.color) : 0;
 
   return { loss, gap };
 }
@@ -85,15 +79,25 @@ function pickRefine(parsed, evals, depthAt, deep, room) {
   Position i ka result move i ke pehle aur move i-1 ke baad, dono ke liye kaam aata hai.
 
   const engine = createEngine({ multiPv: 2 });
-  const evals = await engine.analyseGame(parsed, { depth: 12, onProgress });
+  const evals = await engine.analyseGame(parsed, { depth: 14, onProgress });
   engine.stop();
 
   onProgress(done, total, stage, refined): stage "scan" while every position is searched once,
   then "refine" (done === total) while the doubtful ones are searched again.
+
+  Options: multiPv, refineMultiPv, bootTimeoutMs, positionTimeoutMs (tests use small values).
+  Agar engine ek position par atak jaye to use dobara chalu karke wahi position ek baar aur try hoti hai.
 */
-export function createEngine({ multiPv = 2, refineMultiPv = 3 } = {}) {
+export function createEngine({
+  multiPv = 2,
+  refineMultiPv = 3,
+  bootTimeoutMs = 20000,
+  positionTimeoutMs = 45000,
+} = {}) {
   let worker = null;
   let booting = null;
+  let bootTimer = null;
+  let bootReject = null;
   let pending = null;
   let stopped = false;
   let currentMpv = multiPv;
@@ -126,48 +130,50 @@ export function createEngine({ multiPv = 2, refineMultiPv = 3 } = {}) {
     }
   }
 
-  // QV-RELIABLE: engine kabhi load na ho ya ek position par atak jaye to hamesha ke liye ruka na rahe
-  const BOOT_TIMEOUT_MS = 20000;
-  const POSITION_TIMEOUT_MS = 45000;
-
   function resetWorker() {
     if (worker) {
       try { worker.terminate(); } catch { /* ignore */ }
       worker = null;
     }
+    clearTimeout(bootTimer);
     booting = null; // agli baar fir se boot ho sakta hai
+    bootReject = null;
   }
 
   function boot() {
+    if (stopped) return Promise.reject(new Error("stopped"));
     if (booting) return booting;
 
     booting = new Promise((resolve, reject) => {
-      const bootTimer = setTimeout(() => {
+      bootReject = reject;
+      bootTimer = setTimeout(() => {
         resetWorker();
         reject(new Error("Stockfish took too long to start. Check your connection and try again."));
-      }, BOOT_TIMEOUT_MS);
-      const settle = (fn) => (value) => { clearTimeout(bootTimer); fn(value); };
-      const resolveBoot = settle(resolve);
-      const rejectBoot = settle(reject);
+      }, bootTimeoutMs);
+
+      const resolveBoot = (value) => { clearTimeout(bootTimer); resolve(value); };
+      const rejectBoot = (error) => { clearTimeout(bootTimer); reject(error); };
 
       try {
         worker = new Worker(ENGINE_URL);
       } catch (error) {
-        rejectBoot(error);
+        rejectBoot(error); // search() resets the engine before its retry
         return;
       }
 
+      const mine = worker;
       let stage = "uci";
 
-      worker.onmessage = (event) => {
+      mine.onmessage = (event) => {
         const line = String(event.data || "");
 
         if (stage === "uci") {
           if (line === "uciok") {
             stage = "ready";
             currentMpv = multiPv;
-            worker.postMessage(`setoption name MultiPV value ${multiPv}`);
-            worker.postMessage("isready");
+            mine.postMessage(`setoption name Hash value ${HASH_MB}`);
+            mine.postMessage(`setoption name MultiPV value ${multiPv}`);
+            mine.postMessage("isready");
           }
         } else if (stage === "ready") {
           if (line === "readyok") {
@@ -179,16 +185,19 @@ export function createEngine({ multiPv = 2, refineMultiPv = 3 } = {}) {
         }
       };
 
-      worker.onerror = () => {
+      mine.onerror = () => {
         const error = new Error("Stockfish could not start");
-        rejectBoot(error);
+        if (stage !== "run") {
+          booting = null;
+          rejectBoot(error);
+        }
         if (pending) {
           pending.reject(error);
           pending = null;
         }
       };
 
-      worker.postMessage("uci");
+      mine.postMessage("uci");
     });
 
     return booting;
@@ -196,18 +205,22 @@ export function createEngine({ multiPv = 2, refineMultiPv = 3 } = {}) {
 
   function analysePosition(fen, depth, mpv = multiPv) {
     return new Promise((resolve, reject) => {
-      if (!worker) { reject(new Error("stopped")); return; }
+      if (stopped) { reject(new Error("stopped")); return; }
+      if (!worker) { reject(new Error("not-ready")); return; }
+
       const timer = setTimeout(() => {
         pending = null;
         resetWorker();
         reject(new Error("Stockfish stopped responding. Please try again."));
-      }, POSITION_TIMEOUT_MS);
+      }, positionTimeoutMs);
+
       pending = {
         fen,
         found: {},
         resolve: (v) => { clearTimeout(timer); resolve(v); },
         reject: (e) => { clearTimeout(timer); reject(e); },
       };
+
       if (mpv !== currentMpv) {
         currentMpv = mpv;
         worker.postMessage(`setoption name MultiPV value ${mpv}`);
@@ -215,6 +228,26 @@ export function createEngine({ multiPv = 2, refineMultiPv = 3 } = {}) {
       worker.postMessage(`position fen ${fen}`);
       worker.postMessage(`go depth ${depth}`);
     });
+  }
+
+  /* One position, with one restart + retry if the engine hangs or dies (phones kill workers under memory pressure). */
+  async function search(fen, depth, mpv) {
+    let lastError = null;
+
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      if (stopped) throw new Error("stopped");
+
+      try {
+        if (!worker) await boot();
+        return await analysePosition(fen, depth, mpv);
+      } catch (error) {
+        if (stopped || error?.message === "stopped") throw new Error("stopped");
+        lastError = error;
+        resetWorker(); // next attempt starts a fresh worker
+      }
+    }
+
+    throw lastError;
   }
 
   /* Pass 2: search the doubtful positions again, deeper. A failure here keeps the quick result. */
@@ -236,10 +269,9 @@ export function createEngine({ multiPv = 2, refineMultiPv = 3 } = {}) {
         if (stopped) throw new Error("stopped");
 
         try {
-          if (!worker) await boot(); // an earlier timeout may have restarted the engine
-          evals[index] = await analysePosition(parsed.fens[index], deep, refineMultiPv);
+          evals[index] = await search(parsed.fens[index], deep, refineMultiPv);
         } catch (error) {
-          if (stopped || error?.message === "stopped") throw error;
+          if (stopped || error?.message === "stopped") throw new Error("stopped");
           // keep the quick result for this position
         }
 
@@ -267,7 +299,7 @@ export function createEngine({ multiPv = 2, refineMultiPv = 3 } = {}) {
         evals[i] = terminal;
         depthAt[i] = Infinity; // nothing to search
       } else {
-        evals[i] = await analysePosition(parsed.fens[i], depth);
+        evals[i] = await search(parsed.fens[i], depth, multiPv);
         depthAt[i] = depth;
       }
 
@@ -281,6 +313,12 @@ export function createEngine({ multiPv = 2, refineMultiPv = 3 } = {}) {
 
   function stop() {
     stopped = true;
+    clearTimeout(bootTimer);
+
+    if (bootReject) {
+      bootReject(new Error("stopped"));
+      bootReject = null;
+    }
 
     if (worker) {
       try {

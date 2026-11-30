@@ -1,0 +1,13 @@
+<!-- index.html ke <head> me, sabse upar, <title> se pehle. Ye chhota script page dikhne se PEHLE theme laga deta hai,
+     taaki light chunne wale user ko khulte waqt dark ki jhalak (flash) na dikhe.
+     Kuch save nahi hai to kuch nahi karta: DARK hi rehta hai. -->
+<script>
+  (function () {
+    try {
+      var c = localStorage.getItem("qelvaris-theme");
+      var t = c === "light" ? "light" : "dark";
+      if (c === "system" && window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches) t = "light";
+      document.documentElement.setAttribute("data-theme", t);
+    } catch (e) {}
+  })();
+</script>

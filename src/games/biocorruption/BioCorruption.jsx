@@ -8,8 +8,7 @@ import {
 } from "../fog-of-war/fogEngine.js";
 import BioBoard from "./BioBoard";
 import BioIcon from "./BioIcons";
-import ModeSetup from "../shared/ModeSetup";
-import setupBackground from "./assets/bio-bg.webp";
+import BioSetup from "./BioSetup";
 import { Chess } from "chess.js";
 
 import { chooseBioMove } from "./bioAI.js";
@@ -1097,27 +1096,9 @@ export default function BioCorruption({ onBack }) {
 
   if (screen === "setup") {
     return (
-      <ModeSetup
-        title="BioCorruption"
-        icon={<BioIcon name="biohazard" />}
-        background={setupBackground}
-        accent="#86e063"
-        base="#0f1b0e"
-        calm={!effectsOn}
-        objective="Survive the infection and protect your king."
-        rules={[
-          `An infection warning appears after every ${MOVES_PER_CYCLE} moves.`,
-          `You then get ${DEFENSE_MOVES} defence moves to leave the zone.`,
-          "Pieces left inside the zone change sides. Kings never change.",
-          "A king that cannot escape the infection loses.",
-        ]}
-        modes={[
-          { id: "ai", label: "vs AI" },
-          { id: "friend", label: "Friend" },
-        ]}
-        mode={gameMode}
+      <BioSetup
+        gameMode={gameMode}
         onModeChange={setGameMode}
-        aiName="Bio AI"
         side={selectedSide}
         onSideChange={setSelectedSide}
         times={TIME_OPTIONS}
@@ -1127,11 +1108,10 @@ export default function BioCorruption({ onBack }) {
         levelNames={AI_LEVELS.map((item) => item.name)}
         levelHint={AI_LEVELS[aiLevel - 1].hint}
         onLevelChange={setAiLevel}
-        menu={
-          <button type="button" onClick={toggleEffects}>
-            Animations: {effectsOn ? "On" : "Off"}
-          </button>
-        }
+        effectsOn={effectsOn}
+        onToggleEffects={toggleEffects}
+        movesPerCycle={MOVES_PER_CYCLE}
+        defenseMoves={DEFENSE_MOVES}
         onStart={() => startGame()}
         onBack={onBack}
       />

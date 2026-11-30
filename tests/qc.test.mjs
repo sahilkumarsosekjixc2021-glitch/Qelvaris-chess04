@@ -7,7 +7,7 @@ const sc = await load("../src/features/streak/streakCore.js");
 
 test("QC shop: items have what the Store page reads", () => {
   for (const i of qc.ITEMS) { assert.ok(i.id && i.name && i.glyph && i.blurb && i.price > 0); assert.ok(["freeze", "badge"].includes(i.kind)); }
-  assert.equal(qc.badgeGlyph("badge-queen"), "♛");
+  assert.equal(qc.badgeGlyph("badge-queen"), "♕");
   assert.equal(qc.badgeGlyph("freeze"), "");
   assert.equal(qc.itemById("nope"), null);
 });

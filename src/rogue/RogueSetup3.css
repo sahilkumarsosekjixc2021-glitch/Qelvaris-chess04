@@ -81,3 +81,4 @@
   .rs3-top{justify-content:space-between}
 }
 @media (prefers-reduced-motion:reduce){.rs3 *,.rs3 *::before,.rs3 *::after{animation:none !important;transition:none !important}}
+.rs3.rs3 .rs3-card{background:var(--card) !important;background-image:none !important;box-shadow:none}

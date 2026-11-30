@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Chess } from "chess.js";
 import Board from "./Board";
 import {
@@ -18,9 +18,6 @@ import {
 import { OPENING_LINES } from "./openings";
 import { getSetting, setSetting } from "./storage";
 import "./Openings.css";
-import "./shell/OpeningsBackground.css";
-import "./shell/OpeningsPolish.css";
-import "./shell/OpeningsTheme.css";
 import "./OpeningsRedesign.css"; // sabse last CSS
 import PageLoader, { usePageLoaderDelay } from "./PageLoader";
 import OpeningExplorer from "./explorer/OpeningExplorer";
@@ -29,6 +26,7 @@ import LabProgress from "./middlegames/LabProgress";
 import OpeningsSidebar from "./shell/OpeningsSidebar";
 import PracticeArena from "./practice/PracticeArena";
 import OpeningLibrary from "./library/OpeningLibrary";
+import Repertoire from "./repertoire/Repertoire";
 
 function go(page, extra = {}) {
   window.dispatchEvent(
@@ -142,6 +140,18 @@ const LOADING_STEPS = [
 const ROW = 98;
 const STEP = 210;
 const X0 = 84;
+const MIN_ZOOM = 0.35;
+const MAX_ZOOM = 2.5;
+const clampZoom = (z) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z));
+
+/* Poore tree ka sabse lamba column: isse canvas ki height har click par same rehti hai */
+function widestColumn(node, depth = 0) {
+  if (depth >= MAX_PLIES) return 1;
+  return node.children.reduce(
+    (most, child) => Math.max(most, widestColumn(child, depth + 1)),
+    Math.max(1, node.children.length)
+  );
+}
 
 function layoutTree(root, path) {
   const columns = [];
@@ -162,7 +172,7 @@ function layoutTree(root, path) {
     node = node.children.find((c) => c.san === path[depth]);
   }
 
-  const tallest = Math.max(1, ...columns.map((c) => c.nodes.length));
+  const tallest = widestColumn(root);
   const height = Math.max(430, tallest * ROW + 70);
   const placed = [];
   let parentY = height / 2;
@@ -262,11 +272,179 @@ function LineBoard({ path, flipped }) {
   );
 }
 
+/* Tree ka zoom aur pan: buttons, Ctrl + scroll / trackpad pinch, do ungli pinch, mouse se drag.
+   Zoom sirf user badalta hai; bubble click karne se size nahi badalta. */
+function useZoomPan(width, height) {
+  const boxRef = useRef(null);
+  const [zoom, setZoom] = useState(1);
+  const zoomRef = useRef(1);
+  const pending = useRef(null);
+
+  // (px, py) = box ke andar wo point jo zoom ke baad bhi wahi rehna chahiye
+  const zoomTo = useCallback((value, px, py) => {
+    const box = boxRef.current;
+    if (!box) return;
+    const next = clampZoom(value);
+    const prev = zoomRef.current;
+    if (next === prev) return;
+
+    const x = px ?? box.clientWidth / 2;
+    const y = py ?? box.clientHeight / 2;
+    const from = pending.current ?? { left: box.scrollLeft, top: box.scrollTop };
+
+    pending.current = {
+      left: ((from.left + x) * next) / prev - x,
+      top: ((from.top + y) * next) / prev - y,
+    };
+    zoomRef.current = next;
+    setZoom(next);
+  }, []);
+
+  useLayoutEffect(() => {
+    const box = boxRef.current;
+    if (!box || !pending.current) return;
+    box.scrollLeft = pending.current.left;
+    box.scrollTop = pending.current.top;
+    pending.current = null;
+  }, [zoom]);
+
+  // Poora tree ek saath dikhao
+  const fit = () => {
+    const box = boxRef.current;
+    if (!box) return;
+    zoomTo(Math.min(1, box.clientWidth / width, box.clientHeight / height), 0, 0);
+    // zoom badla to render ke baad, warna abhi shuru par le jao
+    if (pending.current) pending.current = { left: 0, top: 0 };
+    else box.scrollTo({ left: 0, top: 0 });
+  };
+
+  useEffect(() => {
+    const box = boxRef.current;
+    if (!box) return undefined;
+    const local = (x, y) => {
+      const r = box.getBoundingClientRect();
+      return [x - r.left, y - r.top];
+    };
+
+    // Sadharan scroll page / tree ko scroll karta hai; zoom sirf Ctrl (ya pinch) ke saath
+    function onWheel(e) {
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      const delta = Math.max(-60, Math.min(60, e.deltaMode === 1 ? e.deltaY * 20 : e.deltaY));
+      zoomTo(zoomRef.current * Math.exp(-delta * 0.004), ...local(e.clientX, e.clientY));
+    }
+
+    let pinch = 0;
+    const span = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+    function onTouchStart(e) {
+      if (e.touches.length === 2) pinch = span(e.touches);
+    }
+    function onTouchMove(e) {
+      if (e.touches.length !== 2 || !pinch) return;
+      e.preventDefault();
+      const now = span(e.touches);
+      const mid = local(
+        (e.touches[0].clientX + e.touches[1].clientX) / 2,
+        (e.touches[0].clientY + e.touches[1].clientY) / 2
+      );
+      zoomTo((zoomRef.current * now) / pinch, ...mid);
+      pinch = now;
+    }
+    const onTouchEnd = () => {
+      pinch = 0;
+    };
+
+    let drag = null;
+    let dragged = false;
+    function onDown(e) {
+      dragged = false;
+      if (e.pointerType !== "mouse" || e.button !== 0) return;
+      drag = { x: e.clientX, y: e.clientY, left: box.scrollLeft, top: box.scrollTop };
+    }
+    function onMove(e) {
+      if (!drag) return;
+      const dx = e.clientX - drag.x;
+      const dy = e.clientY - drag.y;
+      if (!dragged && Math.hypot(dx, dy) < 5) return;
+      dragged = true;
+      box.classList.add("is-dragging");
+      box.scrollLeft = drag.left - dx;
+      box.scrollTop = drag.top - dy;
+    }
+    function onUp() {
+      drag = null;
+      box.classList.remove("is-dragging");
+    }
+    // Drag ke baad wala click bubble select na kare
+    function onClick(e) {
+      if (!dragged) return;
+      dragged = false;
+      e.stopPropagation();
+      e.preventDefault();
+    }
+
+    box.addEventListener("wheel", onWheel, { passive: false });
+    box.addEventListener("touchstart", onTouchStart, { passive: true });
+    box.addEventListener("touchmove", onTouchMove, { passive: false });
+    box.addEventListener("touchend", onTouchEnd);
+    box.addEventListener("touchcancel", onTouchEnd);
+    box.addEventListener("pointerdown", onDown);
+    box.addEventListener("click", onClick, true);
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
+
+    return () => {
+      box.removeEventListener("wheel", onWheel);
+      box.removeEventListener("touchstart", onTouchStart);
+      box.removeEventListener("touchmove", onTouchMove);
+      box.removeEventListener("touchend", onTouchEnd);
+      box.removeEventListener("touchcancel", onTouchEnd);
+      box.removeEventListener("pointerdown", onDown);
+      box.removeEventListener("click", onClick, true);
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+    };
+  }, [zoomTo]);
+
+  return { boxRef, zoom, zoomRef, zoomTo, fit };
+}
+
 function Tree({ root, path, color, onPick }) {
   const { placed, width, height } = useMemo(
     () => layoutTree(root, path),
     [root, path]
   );
+
+  const { boxRef, zoom, zoomRef, zoomTo, fit } = useZoomPan(width, height);
+  const seenColor = useRef("");
+  const seenWidth = useRef(width);
+
+  useLayoutEffect(() => {
+    const box = boxRef.current;
+    if (!box) return;
+    const z = zoomRef.current;
+
+    if (seenColor.current !== color) {
+      // Pehli baar / rang badalne par: shuru se, aur pehli chuni hui chaal nazar mein
+      seenColor.current = color;
+      const first = placed[0]?.items.find((it) => it.node.san === placed[0].selected);
+      const y = (first?.y ?? 0) * z;
+      box.scrollLeft = 0;
+      box.scrollTop = y + 60 > box.clientHeight ? y - box.clientHeight / 2 : 0;
+    } else if (width > seenWidth.current && width * z > box.scrollLeft + box.clientWidth) {
+      // Nayi column screen ke bahar bani ho to sirf side mein khisko, size wahi
+      box.scrollTo({ left: width * z - box.clientWidth, behavior: "smooth" });
+    }
+    seenWidth.current = width;
+  }, [color, width, placed, boxRef, zoomRef]);
+
+  // Canvas chhota nahi hota, taaki peeche ki chaal click karne par view na khiske
+  const spanRef = useRef({ color, width: 0 });
+  if (spanRef.current.color !== color) spanRef.current = { color, width: 0 };
+  spanRef.current.width = Math.max(spanRef.current.width, width);
+  const span = spanRef.current.width;
 
   const rootGames = Math.max(root.games, 1);
   const radius = (games) => 8 + 28 * Math.sqrt(games / rootGames);
@@ -284,11 +462,26 @@ function Tree({ root, path, color, onPick }) {
   };
 
   return (
-    <div className="qo-treewrap">
+    <div className="ox-zoom">
+      <div className="ox-zoom-bar" role="group" aria-label="Zoom">
+        <span className="ox-zoom-hint">Drag to move · Ctrl + scroll or pinch to zoom</span>
+        <button type="button" aria-label="Zoom out" disabled={zoom <= MIN_ZOOM} onClick={() => zoomTo(zoom / 1.2)}>−</button>
+        <button type="button" className="ox-zoom-value" aria-label="Reset zoom to 100%" title="Reset to 100%" onClick={() => zoomTo(1)}>
+          {Math.round(zoom * 100)}%
+        </button>
+        <button type="button" aria-label="Zoom in" disabled={zoom >= MAX_ZOOM} onClick={() => zoomTo(zoom * 1.2)}>+</button>
+        <button type="button" className="ox-zoom-fit" onClick={fit}>Fit</button>
+      </div>
+
+      <div
+        className="qo-treewrap"
+        ref={boxRef}
+        style={{ height: `min(${height}px, max(420px, 78vh))` }}
+      >
       <svg
         className="qo-svg"
-        viewBox={`0 0 ${width} ${height}`}
-        style={{ minWidth: Math.min(width, 720) }}
+        viewBox={`0 0 ${span} ${height}`}
+        style={{ width: span * zoom, height: height * zoom }}
         role="group"
         aria-label={`Your opening tree as ${sideName(color)}`}
       >
@@ -358,6 +551,9 @@ function Tree({ root, path, color, onPick }) {
                   />
                 )}
 
+                {/* peeche ki line bubble ke andar na dikhe */}
+                <circle cx={it.x} cy={it.y} r={r} className="ox-c-back" />
+
                 <circle
                   cx={it.x}
                   cy={it.y}
@@ -367,7 +563,7 @@ function Tree({ root, path, color, onPick }) {
 
                 <text
                   x={it.x}
-                  y={it.y + r + 17}
+                  y={it.y + r + (isSel ? 21 : 17)}
                   textAnchor="middle"
                   className="qo-t1"
                 >
@@ -376,7 +572,7 @@ function Tree({ root, path, color, onPick }) {
 
                 <text
                   x={it.x}
-                  y={it.y + r + 32}
+                  y={it.y + r + (isSel ? 36 : 32)}
                   textAnchor="middle"
                   className="qo-t2"
                 >
@@ -388,6 +584,7 @@ function Tree({ root, path, color, onPick }) {
           })
         )}
       </svg>
+      </div>
     </div>
   );
 }
@@ -925,73 +1122,6 @@ function PracticePanel({ onBackToExplore }) {
   );
 }
 
-/* ---------------- My Repertoire ---------------- */
-
-function RepertoirePanel({ savedIds, onToggleSave, onStudy }) {
-  const saved = OPENINGS.filter((o) =>
-    savedIds.includes(o.name)
-  );
-
-  return (
-    <div className="qo-panel-content">
-      <div className="qo-repertoire-summary">
-        <div>
-          <div className="qo-eyebrow">Your personal library</div>
-          <h3>My Repertoire</h3>
-          <p>
-            Save openings you want to learn and build your White and
-            Black preparation.
-          </p>
-        </div>
-
-        <div className="qo-repertoire-count">
-          <strong>{saved.length}</strong>
-          <span>saved openings</span>
-        </div>
-      </div>
-
-      {saved.length ? (
-        <div className="qo-opening-grid">
-          {saved.map((opening) => (
-            <article className="qo-opening-card" key={opening.id}>
-              <div className="qo-opening-card-top">
-                <span className="qo-mini-tag">
-                  {opening.difficulty}
-                </span>
-
-                <button
-                  className="qo-save-icon is-saved"
-                  onClick={() => onToggleSave(opening.name)}
-                >
-                  ★
-                </button>
-              </div>
-
-              <h3>{opening.name}</h3>
-              <p>{opening.description}</p>
-
-              <div className="qo-opening-card-bottom">
-                <span>{opening.category}</span>
-                <button onClick={() => onStudy(opening)}>
-                  Study →
-                </button>
-              </div>
-            </article>
-          ))}
-        </div>
-      ) : (
-        <div className="qo-empty">
-          <div className="qo-empty-icon">☆</div>
-          <h3>Your repertoire is empty</h3>
-          <p>
-            Explore openings and press the star to save them here.
-          </p>
-        </div>
-      )}
-    </div>
-  );
-}
-
 /* ---------------- Main page cards ---------------- */
 
 
@@ -1073,11 +1203,6 @@ function OpeningsPage({ onSection }) {
     } catch (err) {
       console.error("Could not save repertoire:", err);
     }
-  }
-
-  function startStudy(opening) {
-    setSelectedOpening(opening);
-    setActiveSection("study");
   }
 
   const root = data?.trees[color];
@@ -1213,20 +1338,19 @@ function OpeningsPage({ onSection }) {
           )}
 
           {activeSection === "repertoire" && (
-            <>
-              <SectionHeading
-                eyebrow="Saved collection"
-                title="My Repertoire"
-                description="Keep the openings you want to prepare and revisit."
-                onBack={() => setActiveSection("")}
-              />
-
-              <RepertoirePanel
-                savedIds={savedIds}
-                onToggleSave={toggleSave}
-                onStudy={startStudy}
-              />
-            </>
+            <Repertoire
+              savedIds={savedIds}
+              onToggleSave={toggleSave}
+              onOpen={(name) => {
+                setExplorerOpen(name);
+                setActiveSection("explore");
+              }}
+              onLesson={(id) => {
+                setLabLesson(id);
+                setActiveSection("lab");
+              }}
+              onTree={() => setActiveSection("")}
+            />
           )}
 
           {activeSection === "lab" && (

@@ -6,6 +6,7 @@ import { analyseGame as buildRecord, computeLeaks, loadReviewedGames } from "./l
 import { listGames, makeGameRecord, saveReviewedGame } from "./library";
 import { fetchChessComGames, fetchLichessGames, colorFor, gamesFromPgn } from "./sources";
 import { getSetting, setSetting } from "./storage";
+import { importDepth, resolveDepth } from "./analysisDepth";
 import { gradeAll, parseGame } from "./chessUtils";
 import { FEATURES } from "./features/flags"; // QV-LANDING
 import { track } from "./features/telemetry/track"; // QV-TRACK
@@ -141,7 +142,7 @@ export default function Connect() {
       setSetting("connectUsername", username.trim()).catch(() => {});
       setSetting("connectSource", source).catch(() => {});
 
-      const depth = Number(await getSetting("engineDepth", 12)) || 12;
+      const depth = importDepth(await resolveDepth()); // Settings ka depth, bulk import ke liye 14 par capped
       const signal = abortRef.current.signal;
 
       let items = [];
@@ -499,4 +500,4 @@ export default function Connect() {
       </div>
     </div>
   );
-}
+}

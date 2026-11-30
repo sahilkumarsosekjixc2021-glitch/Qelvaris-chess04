@@ -46,13 +46,15 @@
 .qv-main .qs-shell.ox-root .qs-item:hover { color: var(--strong) !important; }
 .qv-main .qs-shell.ox-root .qs-item.is-on { font-weight: 600; color: var(--strong) !important; }
 .qv-main .qs-shell.ox-root .qs-item.is-on::after { transform: scaleX(1); }
-.qv-main .qs-shell.ox-root .qs-item .qs-icon { display: none !important; }
+.qv-main .qs-shell.ox-root .qs-item .qs-icon { flex: none; width: 17px; height: 17px; color: currentColor; transition: color .2s, transform .25s var(--ease); }
+.qv-main .qs-shell.ox-root .qs-item:hover .qs-icon { transform: translateY(-2px); }
+.qv-main .qs-shell.ox-root .qs-item.is-on .qs-icon { color: var(--gold); }
+.qv-main .qs-shell.ox-root .qs-menu li { flex: none; }
 .qv-main .qs-shell.ox-root .qs-mile { display: flex; flex-direction: row; align-items: center; gap: 12px; width: auto; margin: 0 0 8px; padding: 8px 14px !important; background: var(--card) !important; border: 1px solid var(--line) !important; border-radius: 12px !important; box-shadow: none !important; }
-.qv-main .qs-shell.ox-root .qs-cup { display: none !important; }
 .qv-main .qs-shell.ox-root .qs-mile-title { margin: 0; font-size: 12.5px; font-weight: 600; color: var(--strong); }
 .qv-main .qs-shell.ox-root .qs-mile-sub { margin: 0; font-size: 12px; color: var(--mut); }
 .qv-main .qs-shell.ox-root .qs-bar { width: 90px; height: 5px; margin: 0; overflow: hidden; background: var(--inset) !important; border-radius: 4px; }
-.qv-main .qs-shell.ox-root .qs-bar span { display: block; height: 100%; background: var(--gold) !important; }
+.qv-main .qs-shell.ox-root .qs-bar span { display: block; height: 100%; background: var(--gold) !important; border-radius: inherit; transition: width .7s var(--ease); }
 
 /* ---------- 2. Headings ---------- */
 .qv-main .qs-shell.ox-root .qs-head { display: block; min-height: 0; margin: 0 0 22px; padding: 0 !important; overflow: visible; background: none !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
@@ -235,7 +237,7 @@
    13. EXPLORE · PRACTICE · STUDY · MIDDLEGAME LAB · PROGRESS
    Sirf rang, boxes, type aur animation. Layout unki apni CSS ka hi hai.
    ===================================================================== */
-.qv-main .qs-shell.ox-root { --font-sans: var(--sans); --surface-1: var(--inset); --bad: #d9705a; }
+.qv-main .qs-shell.ox-root { --font-mono: ui-monospace, "SFMono-Regular", Menlo, monospace; --font-sans: var(--sans); --surface-1: var(--inset); --bad: #d9705a; }
 
 /* ---------- Cards ---------- */
 .qv-main .qs-shell.ox-root :is(.qx-card, .qm-card, .qm-lesson, .qa-card, .qs-card, .ql-top, .ql-side, .ql-bar, .ql-empty, .ql-card, .ld-card, .ld-tip, .ld-panel, .lp-tile, .qa-pcard, .qa-setup-card, .qa-resume) {
@@ -273,10 +275,10 @@
 .qv-main .qs-shell.ox-root .ql-group-title { font-family: var(--sans); letter-spacing: 0; text-transform: none; font-size: 12.5px; }
 
 /* ---------- Buttons ---------- */
-.qv-main .qs-shell.ox-root :is(.ql-btn-primary, .ld-learn, .ld-play, .qa-go) {
+.qv-main .qs-shell.ox-root :is(.ql-btn-primary, .ld-learn, .ld-continue, .ld-play, .qa-go) {
   position: relative; overflow: hidden; color: var(--gold-ink); background: var(--gold); border: 1px solid var(--gold); border-radius: 10px; box-shadow: 0 8px 22px -10px rgba(224,176,78,.5); transition: filter .16s, transform .15s;
 }
-.qv-main .qs-shell.ox-root :is(.ql-btn-primary, .ld-learn, .ld-play, .qa-go):hover:not(:disabled) { filter: brightness(1.07); transform: translateY(-1px); }
+.qv-main .qs-shell.ox-root :is(.ql-btn-primary, .ld-learn, .ld-continue, .ld-play, .qa-go):hover:not(:disabled) { filter: brightness(1.07); transform: translateY(-1px); }
 .qv-main .qs-shell.ox-root :is(.ql-btn-primary, .ld-learn, .qa-go)::after { content: ""; position: absolute; top: 0; left: -60%; width: 40%; height: 100%; background: linear-gradient(100deg, transparent, rgba(255,255,255,.4), transparent); transform: skewX(-20deg); }
 .qv-main .qs-shell.ox-root :is(.ql-btn-primary, .ld-learn, .qa-go):hover::after { left: 130%; transition: left .6s; }
 .qv-main .qs-shell.ox-root :is(.ql-btn-ghost, .qa-ghost, .ld-save) { color: var(--ink); background: transparent; border: 1px solid var(--line-2); border-radius: 10px; }
@@ -311,5 +313,36 @@
 .qv-main .qs-shell.ox-root .ld-mode.is-on { color: var(--gold-ink); background: var(--gold); border-color: var(--gold); box-shadow: none; }
 .qv-main .qs-shell.ox-root .ld-back:hover { border-color: var(--gold); }
 
-/* Library ke chhote board: brown ki jagah sage (baaki boards jaisa) */
-.qv-main .qs-shell.ox-root .ql-board { background: conic-gradient(#587566 25%, #d9e2d6 0 50%, #587566 0 75%, #d9e2d6 0) 0 0 / 25% 25%; }
+/* Library ke chhote board: Settings wale board theme se */
+.qv-main .qs-shell.ox-root .ql-board { background: conic-gradient(var(--board-dark, #587566) 25%, var(--board-light, #d9e2d6) 0 50%, var(--board-dark, #587566) 0 75%, var(--board-light, #d9e2d6) 0) 0 0 / 25% 25%; }
+
+/* ---------- Filter chips + "More" dropdown (ChipRow) ---------- */
+.qv-main .qs-shell.ox-root .ld-more { position: relative; }
+.qv-main .qs-shell.ox-root .ld-menu { z-index: 30; padding: 6px; background: var(--card); border: 1px solid var(--line-2); border-radius: 12px; box-shadow: 0 18px 44px rgba(0,0,0,.55); animation: ox-drop .2s var(--ease); scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; }
+.qv-main .qs-shell.ox-root .ld-menu button { border-radius: 8px; color: var(--ink); }
+.qv-main .qs-shell.ox-root .ld-menu button:hover { color: var(--strong); background: var(--inset); }
+.qv-main .qs-shell.ox-root .ld-menu button.is-on { color: var(--gold); background: rgba(224,176,78,.12); }
+@keyframes ox-drop { from { opacity: 0; transform: translateY(-8px); } }
+
+/* ---------- Purani shell CSS ki zaroori cheezein ---------- */
+.qv-main .qs-shell.ox-root .ld-hero.ld-hero--img { margin: 0; }
+.qv-main .qs-shell.ox-root .ld-king { filter: drop-shadow(0 0 28px rgba(224,176,78,.4)) drop-shadow(0 18px 30px rgba(0,0,0,.6)); }
+.qv-main .qs-shell.ox-root .qo-page > :last-child { margin-bottom: 0; }
+
+/* ---------- Opening tree: zoom aur pan ---------- */
+.qv-main .qs-shell.ox-root .ox-zoom { min-width: 0; }
+.qv-main .qs-shell.ox-root .ox-zoom-bar { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px; margin: 12px 0 0; }
+.qv-main .qs-shell.ox-root .ox-zoom-hint { margin-right: auto; font-size: 12px; color: var(--mut); }
+.qv-main .qs-shell.ox-root .ox-zoom-bar button { min-width: 36px; height: 36px; padding: 0 10px; font: 600 14px var(--sans); color: var(--ink); background: var(--inset); border: 1px solid var(--line-2); border-radius: 10px; cursor: pointer; }
+.qv-main .qs-shell.ox-root .ox-zoom-bar button:hover:not(:disabled) { color: var(--gold); border-color: var(--gold); }
+.qv-main .qs-shell.ox-root .ox-zoom-bar button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.qv-main .qs-shell.ox-root .ox-zoom-bar button:disabled { opacity: .4; cursor: default; }
+.qv-main .qs-shell.ox-root .ox-zoom-bar .ox-zoom-value { min-width: 62px; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.qv-main .qs-shell.ox-root .ox-zoom-bar .ox-zoom-fit { font-size: 12.5px; }
+.qv-main .qs-shell.ox-root .qo-treewrap { margin-top: 10px; overflow: auto; overscroll-behavior-x: contain; touch-action: pan-x pan-y; cursor: grab; user-select: none; }
+.qv-main .qs-shell.ox-root .qo-treewrap.is-dragging, .qv-main .qs-shell.ox-root .qo-treewrap.is-dragging * { cursor: grabbing !important; }
+.qv-main .qs-shell.ox-root .qo-svg { max-width: none !important; min-width: 0 !important; }
+.qv-main .qs-shell.ox-root .qo-svg .ox-c-back { fill: var(--card); stroke: none; }
+@media (max-width: 640px) {
+  .qv-main .qs-shell.ox-root .ox-zoom-hint { width: 100%; }
+}

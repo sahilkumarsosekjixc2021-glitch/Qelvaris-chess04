@@ -118,7 +118,7 @@ export function buildExplanation(info) {
     }
     case "missed-tactics": {
       const sign = color === "w" ? 1 : -1;
-      const mate = sign * (evalBefore ?? 0) >= 90;
+      const mate = sign * (evalBefore ?? 0) >= 50;
       first = (l) => (mate ? T.mate[l](san) : T.capture[l](san));
       break;
     }

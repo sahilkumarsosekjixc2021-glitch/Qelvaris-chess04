@@ -1,0 +1,131 @@
+/* Chess960: game screen. Classic Missions jaisa layout: left cards | gold frame wala bada board | right cards.
+   Setup ka theme (Chess960Setup.css) jaisa: green-black + gold. Effects ki css: Chess960Fx.css */
+.qv-main:has(.c9-root){background:#0b100e !important;animation:none !important}
+.qv-main:has(.c9-root)::before,.qv-main:has(.c9-root)::after{display:none !important}
+
+.c9-root{--card:#0f1614;--inset:#131c18;--line:#1d2723;--line2:#2a3832;--text:#d6dfda;--muted:#93a29b;--strong:#f2f6f3;--gold:#e0b04e;--gold2:#f0c566;--ink:#1b1405;--green:#7ee2a0;--red:#ff7a6b;
+  width:100%;max-width:1760px;margin:0 auto;padding:16px 28px 32px;color:var(--text);font-family:Inter,system-ui,sans-serif}
+.c9-root *,.c9-root *::before,.c9-root *::after{box-sizing:border-box}
+.c9-root h2{margin:0;font-weight:600}
+.c9-root button{font:inherit;color:inherit;cursor:pointer}
+.c9-root button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.c9-ico{flex:none}
+.c9-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.c9-muted{color:var(--muted)}
+
+/* ---------- top bar ---------- */
+.c9-top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:14px;margin-bottom:14px}
+.c9-crumbs{display:flex;align-items:center;gap:10px;font-size:12px;letter-spacing:.14em;color:var(--muted)}
+.c9-crumbs button{background:none;border:0;padding:0;letter-spacing:inherit;color:var(--muted)}
+.c9-crumbs button:hover{color:var(--gold2)}
+.c9-crumbs b{color:var(--strong);font-weight:600}
+.c9-crumbs i{font-style:normal;opacity:.5}
+.c9-pill{display:inline-flex;align-items:center;gap:9px;padding:8px 18px;border:1px solid var(--line2);border-radius:999px;background:var(--card);font-size:13.5px;color:var(--strong)}
+.c9-pdot{width:8px;height:8px;border-radius:50%;background:var(--gold);animation:c9-ping 2.2s infinite}
+@keyframes c9-ping{0%{box-shadow:0 0 0 0 rgba(224,176,78,.55)}70%,100%{box-shadow:0 0 0 8px rgba(224,176,78,0)}}
+.c9-exit{justify-self:end;display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 14px;border:1px solid var(--line2);background:var(--card);border-radius:10px;transition:border-color .2s,color .2s}
+.c9-exit:hover{border-color:var(--gold);color:var(--gold2)}
+
+/* ---------- 3 column layout: beech wala board sabse bada ---------- */
+.c9-layout{display:grid;grid-template-columns:minmax(250px,340px) minmax(0,1fr) minmax(250px,360px);gap:28px;align-items:start}
+.c9-col{display:grid;gap:12px;min-width:0}
+.c9-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.c9-card h2{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+.c9-card p{margin:0;font-size:13.5px;line-height:1.5}
+
+/* player / opponent */
+.c9-who{display:flex;align-items:center;gap:12px}
+.c9-who-t{flex:1;min-width:0;display:grid;gap:2px}
+.c9-who-t b{font-size:16px;color:var(--strong);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c9-who-t small{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--muted)}
+.c9-dot{width:7px;height:7px;border-radius:50%;background:#4a5a52}
+.c9-dot.on{background:var(--green);box-shadow:0 0 8px rgba(126,226,160,.7)}
+.c9-av{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:var(--inset);border:1px solid var(--line2);color:var(--strong);font-size:26px;font-family:"Segoe UI Symbol","Noto Sans Symbols 2",serif}
+.c9-av.opp{border:2px solid var(--c,var(--gold));color:var(--c,var(--gold));background:color-mix(in srgb,var(--c,var(--gold)) 12%,transparent)}
+.c9-clock{min-width:78px;text-align:center;padding:7px 12px;border:1px solid var(--line2);border-radius:10px;background:var(--inset);font:600 20px/1 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--strong)}
+.c9-clock.on{border-color:var(--gold);color:var(--gold2)}
+.c9-clock.low{color:var(--red);border-color:var(--red)}
+.c9-opp .c9-quote{margin-top:10px;padding:9px 12px;background:var(--inset);border-left:3px solid var(--c,var(--gold));border-radius:8px;color:#b8c4be}
+
+/* khaye hue pieces + material lead */
+.c9-capline{display:flex;align-items:center;gap:8px;min-height:26px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.c9-cap{display:flex;flex-wrap:wrap;gap:0;font-family:"Segoe UI Symbol","Noto Sans Symbols 2",serif;font-size:19px;line-height:1}
+.c9-cp.w{color:#f2f6f3;text-shadow:0 0 2px #000,0 0 2px #000}
+.c9-cp.b{color:#1d2723;text-shadow:0 0 1px #8fa89a,0 0 1px #8fa89a}
+.c9-cp{margin-right:-3px}
+.c9-lead{margin-left:auto;font-size:13px;color:var(--green);font-weight:600}
+
+/* controls */
+.c9-ctrl{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.c9-btn{display:flex;align-items:center;justify-content:center;gap:8px;height:42px;padding:0 10px;border:1px solid var(--line2);background:var(--inset);border-radius:12px;font-size:14px;transition:border-color .2s,color .2s}
+.c9-btn:hover:not(:disabled){border-color:var(--gold);color:var(--gold2)}
+.c9-btn:disabled{opacity:.45;cursor:not-allowed}
+.c9-btn.wide{width:100%}
+.c9-btn.danger{color:#ff8a7a;border-color:rgba(255,122,107,.45)}
+.c9-btn.danger:hover:not(:disabled){border-color:#ff7a6b;color:#ffab9f}
+.c9-btn.primary{background:linear-gradient(180deg,var(--gold2),var(--gold));border-color:var(--gold);color:var(--ink);font-weight:700}
+
+.c9-rank{display:flex;gap:2px;font-family:"Segoe UI Symbol","Noto Sans Symbols 2",serif;font-size:26px!important;line-height:1!important;color:var(--strong)}
+.c9-rank span{display:grid;place-items:center;width:30px;height:34px}
+.c9-rank span.k{color:var(--gold2)}
+.c9-mono{margin-top:6px!important;font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.1em;color:var(--muted)}
+
+/* ---------- center: gold frame + bada board ---------- */
+.c9-stage{display:grid;justify-items:center;min-width:0}
+.c9-frame{position:relative;width:min(100%,max(380px,calc(100vh - 128px)),860px);padding:10px;border:2px solid var(--gold);border-radius:18px;background:#0b100e;box-shadow:0 0 0 1px rgba(224,176,78,.15),0 0 38px rgba(224,176,78,.12),0 24px 50px rgba(0,0,0,.6)}
+.c9-boardwrap{position:relative;width:100%;border-radius:8px;overflow:hidden;
+  /* shared Board in colours se rang leta hai */
+  --board-light:#7f9c86;--board-dark:#355240;--board-highlight:rgba(224,176,78,.5)}
+
+/* ---------- right ---------- */
+.c9-evalrow{display:flex;align-items:center;gap:12px}
+.c9-evalrow b{min-width:54px;text-align:right;font-size:17px;color:var(--strong);font-variant-numeric:tabular-nums}
+.c9-evalbar{flex:1;height:12px;border-radius:99px;background:#101713;border:1px solid var(--line2);overflow:hidden}
+.c9-evalbar span{display:block;height:100%;background:linear-gradient(90deg,#d9e2dc,#f2f6f3);transition:width .6s ease}
+.c9-evalnote{margin-top:8px!important;font-size:12px!important;color:var(--muted)}
+
+.c9-info{margin:0;padding:0;list-style:none;display:grid}
+.c9-info li{display:flex;align-items:center;gap:14px;padding:10px 0;border-bottom:1px solid var(--line)}
+.c9-info li:last-child{border:0;padding-bottom:0}
+.c9-info li:first-child{padding-top:0}
+.c9-info .c9-ico{color:var(--gold)}
+.c9-info small{display:block;font-size:12.5px;color:var(--muted)}
+.c9-info b{font-size:16px;font-weight:600;color:var(--strong)}
+.c9-info b.yes{color:var(--green)}
+.c9-info b.no{color:var(--red)}
+
+.c9-moves{max-height:230px;overflow:auto;display:grid;gap:2px;font-size:14px}
+.c9-mrow{display:grid;grid-template-columns:34px 1fr 1fr;gap:6px;padding:4px 6px;border-radius:6px}
+.c9-mrow:nth-child(odd){background:rgba(255,255,255,.03)}
+.c9-mn{color:var(--muted)}
+
+.c9-tiprow{display:flex;gap:14px;align-items:flex-start}
+.c9-tipico{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:10px;border:1px solid var(--line2);background:var(--inset);color:var(--gold)}
+.c9-tiprow p{animation:c9-rise .45s ease both}
+
+/* ---------- result ---------- */
+.c9-under{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.c9-result{position:absolute;inset:0;z-index:20;display:grid;place-items:center;background:rgba(6,10,8,.76);border-radius:16px}
+.c9-result-card{padding:22px 26px;border:1px solid var(--gold);border-radius:16px;background:var(--card);text-align:center;max-width:90%}
+.c9-result-card h2{font:600 26px/1.2 Fraunces,Georgia,serif;letter-spacing:-.01em;color:var(--gold2);text-transform:none;margin-bottom:6px}
+.c9-result-card p{color:var(--muted);margin:0 0 14px}
+.c9-result-card .c9-btn{height:40px;padding:0 14px}
+
+@keyframes c9-rise{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+
+/* ---------- chhoti screen ---------- */
+@media (max-width:1300px){
+  .c9-layout{grid-template-columns:minmax(240px,320px) minmax(0,1fr);gap:22px}
+  .c9-right{grid-column:1 / -1;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+}
+@media (max-width:860px){
+  .c9-root{padding:14px 12px 28px}
+  .c9-top{grid-template-columns:1fr auto}
+  .c9-pill{display:none}
+  .c9-layout{grid-template-columns:1fr}
+  .c9-stage{order:-1}
+  .c9-frame{width:100%}
+}
+@media (prefers-reduced-motion:reduce){
+  .c9-root *,.c9-root *::before,.c9-root *::after{animation:none!important;transition:none!important}
+}

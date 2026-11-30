@@ -22,7 +22,7 @@ export function moveAccuracy(loss) {
 /* ---------- Tunables ---------- */
 
 const VALUE = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
-const MATE_SCORE = 90; // |score| >= 90 means a forced mate (see parseInfoLine)
+export const MATE_SCORE = 50; // |score| >= 50 pawns means a forced mate (parseInfoLine stores mate in N as 100 - N)
 const TIE_WIN = 1.0; // a move this close (win%) to the engine's best counts as "best"
 const round2 = (value) => Number(value.toFixed(2));
 
@@ -31,6 +31,30 @@ const pvTokens = (pv) => String(pv || "").trim().split(/\s+/).filter(Boolean);
 
 /* Position score for the side that moved (positive = good for the mover). */
 const moverScore = (score, color) => (color === "w" ? score : -score);
+
+/*
+  How good was the move that was actually played, measured as fairly as the search allows.
+  - Listed in the MultiPV lines of its own position: use that line (same search as the best move).
+  - Not listed: it cannot be better than the LAST listed line (otherwise the engine would have listed it),
+    so the score from the next position's separate search is capped by that line. Without this cap a
+    noisy deeper search of the next position could make a bad move look harmless.
+  Shared by gradeMoves and by engine.js (which decides what to search again), so both always agree.
+*/
+export function playedOutcome(before, after, played, color) {
+  const best = before.lines[0];
+  const winBefore = moverWin(best.score, color);
+  const line = before.lines.find((l) => l.uci === played) || null;
+
+  if (line) return { line, winBefore, win: moverWin(line.score, color), score: line.score };
+
+  const reply = after.lines[0];
+  let score = reply.score;
+  if (before.lines.length >= 2) {
+    const last = before.lines[before.lines.length - 1];
+    if (moverScore(last.score, color) < moverScore(score, color)) score = last.score;
+  }
+  return { line: null, winBefore, win: moverWin(score, color), score };
+}
 
 /*
   moves : chess.js verbose moves of the game
@@ -67,25 +91,22 @@ export function gradeMoves(moves, bases, evals, opts = {}) {
     const bestLine = before.lines[0];
     const replyLine = after.lines[0];
 
-    const winBefore = moverWin(bestLine.score, color);
-    const afterWin = moverWin(replyLine.score, color);
-
-    // Same-search score of the played move, when the engine listed it.
-    const playedLine = before.lines.find((l) => l.uci === played);
-    const playedWin = playedLine ? moverWin(playedLine.score, color) : afterWin;
+    const outcome = playedOutcome(before, after, played, color);
+    const winBefore = outcome.winBefore;
+    const playedLine = outcome.line;
 
     const isTopLine = Boolean(bestLine.uci) && bestLine.uci === played;
-    const isTie = Boolean(playedLine) && winBefore - playedWin <= TIE_WIN;
+    const isTie = Boolean(playedLine) && winBefore - outcome.win <= TIE_WIN;
     const playedBest = isTopLine || isTie;
 
     // winAfter for the rest of the logic: never better than what the best line promised
-    const winAfter = playedLine ? playedWin : afterWin;
+    const winAfter = outcome.win;
     const winLoss = playedBest ? 0 : Math.max(0, winBefore - winAfter);
 
     const sign = color === "w" ? 1 : -1;
     const lossPawns = playedBest
       ? 0
-      : Math.min(15, Math.max(0, (bestLine.score - (playedLine ? playedLine.score : replyLine.score)) * sign));
+      : Math.min(15, Math.max(0, (bestLine.score - outcome.score) * sign));
 
     let cat;
 
@@ -131,7 +152,7 @@ export function gradeMoves(moves, bases, evals, opts = {}) {
 
       // Miss: a forced mate was on the board and we did not play it (the win% clamp hides this)
       const hadMate = moverScore(bestLine.score, color) >= MATE_SCORE;
-      const stillMate = moverScore(replyLine.score, color) >= MATE_SCORE;
+      const stillMate = moverScore(outcome.score, color) >= MATE_SCORE;
       if (hadMate && !stillMate && !playedBest && cat !== "Mistake" && cat !== "Blunder") {
         cat = "Miss";
       }

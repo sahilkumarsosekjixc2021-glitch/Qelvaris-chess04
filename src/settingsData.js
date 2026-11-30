@@ -2,7 +2,7 @@
 // Har setting storage.js ke "settings" store mein save hoti hai:
 //   "board-theme"    -> "default" | "slate" | "sand" | "midnight"   (Board ke rang, turant apply hote hain)
 //   "language"       -> "en" | "hi"                                  (Review page padh sakta hai: getSetting("language", "en"))
-//   "analysis-depth" -> 8 | 10 | 14 | 18                             (engine.js padh sakta hai: getSetting("analysis-depth", 10))
+//   "analysis-depth" -> 12 | 14 | 16 | 18                           (analysisDepth.js resolveDepth() se padho)
 //   "sound"          -> true | false                                 (game sounds on/off; code mein isSoundEnabled() se check karo)
 
 import { getSetting, setSetting } from "./storage";
@@ -19,7 +19,7 @@ export const LANGUAGES = [
   { id: "hi", label: "Hindi" },
 ];
 
-export const DEPTHS = [8, 10, 14, 18];
+export const DEPTHS = [12, 14, 16, 18];
 
 /* ---------- Sound on/off ----------
    Koi bhi sound bajane se pehle: if (isSoundEnabled()) { ...bajao... }
@@ -61,11 +61,13 @@ export async function loadSettings() {
   const [boardTheme, language, depth, sound] = await Promise.all([
     getSetting("board-theme", "default"),
     getSetting("language", "en"),
-    getSetting("analysis-depth", 10),
+    getSetting("analysis-depth", 14),
     getSetting("sound", true),
   ]);
   setSoundEnabled(sound);
-  return { boardTheme, language, depth, sound: sound !== false };
+  // Purani saved value (8 / 10) ab Segmented mein dikhti nahi; sabse paas wala option dikhao
+  const nearest = DEPTHS.reduce((a, b) => (Math.abs(b - Number(depth)) < Math.abs(a - Number(depth)) ? b : a), DEPTHS[1]);
+  return { boardTheme, language, depth: DEPTHS.includes(Number(depth)) ? Number(depth) : nearest, sound: sound !== false };
 }
 
 export function saveSetting(key, value) {
@@ -99,4 +101,4 @@ export const PLANS = [
     per: "month",
     features: ["Everything in Pro", "Opponent prep", "Gap-finder and deep analysis", "Monthly progress PDF"],
   },
-];
+];

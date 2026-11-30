@@ -23,17 +23,25 @@ export default function ClassicSetup({ g, bt, onBack }) {
           <aside className="cl-col">
             <section className="cl-card cl-focus">
               <h3>YOUR MISSION</h3>
-              <b>{mission ? mission.title : "Open play"}</b>
-              <p>{mission ? mission.goal : "No mission goal. Just play a normal game."}</p>
-              {mission && mission.leak && <span className="cl-rec">Trains: {mission.leak}</span>}
+              <div className="cl-opp-card">
+                <span className="cl-big"><CIcon n="target" /></span>
+                <div>
+                  <b>{mission ? mission.title : "Open play"}</b>
+                  <small>{mission ? mission.tag : "No goal. A normal game."}</small>
+                </div>
+              </div>
+              {mission && mission.pauses > 0 && <p className="cl-quote">Safety pause: {mission.pauses} per game</p>}
             </section>
-            <section className="cl-card">
-              <h3>HOW IT WORKS</h3>
-              <ul className="cl-list">
-                <li>Play a timed game against the bot.</li>
-                <li>Engine finds your turning point.</li>
-                <li>Mistakes go to Leak Lab.</li>
-              </ul>
+            <section className="cl-card cl-focus">
+              <h3>YOUR OPPONENT</h3>
+              <div className="cl-opp-card">
+                <span className="cl-av cl-av--acc">{BOT_GLYPH[g.personality]}&#xFE0E;</span>
+                <div>
+                  <b>{bot ? bot.label : ""} bot</b>
+                  <small>Level {g.level} {"\u2022"} {LEVEL_NAMES[g.level - 1]}</small>
+                </div>
+              </div>
+              <p className="cl-quote">{bot ? bot.text : ""}</p>
             </section>
           </aside>
 
@@ -47,7 +55,7 @@ export default function ClassicSetup({ g, bt, onBack }) {
                   <button key={m.id} type="button" className="cl-mission" aria-pressed={g.missionId === m.id} onClick={() => g.setMissionId(m.id)}>
                     <span className="cl-mission-top">
                       <b>{m.title}</b>
-                      {g.recommended && g.recommended.id === m.id && <span className="cl-rec">Recommended{g.recommended.leak ? " · " + g.recommended.leak : ""}</span>}
+                      {g.recommended && g.recommended.id === m.id && <span className="cl-rec">Recommended</span>}
                     </span>
                     <small>{m.goal}</small>
                   </button>

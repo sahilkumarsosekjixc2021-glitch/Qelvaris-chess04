@@ -224,3 +224,17 @@
 .cl-summary dl{gap:8px}
 @media (max-width:1180px){.cl-grid--2{grid-template-columns:minmax(0,1fr) 260px}}
 @media (max-width:680px){.cl-grid--2{grid-template-columns:minmax(0,1fr)}}
+
+/* ===== Rogue-style setup (clean) ===== */
+/* site ke global card style (navy) ko hara kar do */
+.cl-page.cl-page .cl-card{background:var(--card) !important;background-image:none !important;box-shadow:none;border-color:var(--line)}
+.cl-opp-card{display:flex;gap:12px;align-items:center}
+.cl-opp-card b{display:block;font-family:Fraunces,Georgia,serif;font-size:19px;color:var(--strong)}
+.cl-opp-card small{display:block;color:var(--muted);font-size:12.5px;line-height:1.4;margin-top:2px}
+.cl-av--acc{width:46px;height:46px;border-color:var(--acc);color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,transparent);font-size:26px;flex:none}
+.cl-quote{margin:12px 0 0;padding:9px 12px;background:var(--inset);border-left:3px solid var(--acc);border-radius:8px;font-size:13px;color:#b8c4be;line-height:1.45}
+.cl-setup .cl-bots{gap:10px}
+.cl-setup .cl-bot{flex-direction:column;flex-wrap:nowrap;align-items:center;text-align:center;padding:12px 10px;gap:4px}
+.cl-setup .cl-bot small{flex-basis:auto}
+.cl-setup .cl-bot-av{width:36px;height:36px;font-size:21px}
+.cl-setup .cl-rec{font-size:10px;padding:2px 8px}

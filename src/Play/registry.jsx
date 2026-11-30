@@ -1,6 +1,7 @@
 import {
   BioCorruption,
   BitFlip,
+  Chess960,
   Classic,
   DarkForest,
   EchoTrace,
@@ -32,6 +33,18 @@ export const MODES = [
     Screen: Classic,
     backBy: "prop",
     canResume: hasResumableGame,
+  },
+  {
+    section: "chess960",
+    aliases: ["chess-960", "fischer-random", "freestyle", "phantom-chess"],
+    label: "Chess960",
+    description: "Freestyle · Fischer Random",
+    status: "LIVE",
+    tone: "live",
+    img: "/modes/phantom-chess.jpg", /* pehle Phantom wala card tha. Chess960 ki apni image ho to yahan badal do */
+    color: "#7cc0ff",
+    Screen: Chess960,
+    backBy: "prop",
   },
   {
     section: "fog",
@@ -106,14 +119,5 @@ export const MODES = [
     color: "#2bffc0",
     Screen: DarkForest,
     backBy: "prop",
-  },
-  {
-    section: "phantom-chess",
-    label: "Phantom Chess",
-    description: "Ghosts · Hidden threats",
-    status: "SOON",
-    tone: "soon",
-    img: "/modes/phantom-chess.jpg",
-    color: "#7cc0ff",
   },
 ];

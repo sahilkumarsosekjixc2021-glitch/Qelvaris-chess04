@@ -2,14 +2,13 @@ import { useEffect, useMemo, useState } from "react";
 import Board from "../Board";
 import { getMiddlegames } from "./middlegameBuild";
 import { loadProgress, loadSavedLessons, toggleSavedLesson } from "./lessonStorage";
-import ChipRow from "../shell/ChipRow";
 import "./LabDashboard.css";
+import "./LabPages.css";
 
-// Middlegame Lab ka dashboard: hero banner, opening chips, lesson cards (thumbnail + Learn/Play), pagination.
-// Sab data asli hai (lessons, progress, saved). Banner ka king CSS/SVG se bana hai, koi bahar ki image nahi.
+// Middlegame Lab ka dashboard: header + mode toggle, "Continue learning", ek filter row, lesson cards, pagination.
+// Sab data asli hai (lessons, progress, saved).
 
 const PAGE_SIZE = 9;
-const VISIBLE_CHIPS = 5;
 const LEVELS = ["All", "Beginner", "Intermediate", "Expert"];
 const STATUS = [
   ["all", "All"],
@@ -18,39 +17,44 @@ const STATUS = [
   ["saved", "Saved"],
 ];
 
-export function LabHero({ mode, onMode, onBack, compact = false }) {
+export function LabHero({ mode, onMode }) {
   return (
-    <section className="ld-hero ld-hero--img">
-      <div className="ld-hero-art" aria-hidden="true" />
-      <div className="ld-hero-copy">
-        <h2>
-          Middlegame <span>Lab</span>
-        </h2>
-        <p>Start from a real middlegame, guess the next move and learn why it works.</p>
-        <div className="ld-hero-actions">
-          <button type="button" className={`ld-mode ${mode === "lessons" ? "is-on" : ""}`} onClick={() => onMode("lessons")}>
-            <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M8 5l11 7-11 7z" fill="currentColor" /></svg>
+    <div className="lx">
+      <header className="lx-head">
+        <div>
+          <h2>
+            Middlegame <span>Lab</span>
+          </h2>
+          <p>Start from a real middlegame, guess the next move and learn why it works.</p>
+        </div>
+        <div className="lx-seg" role="group" aria-label="Lab mode">
+          <button type="button" className={mode === "lessons" ? "is-on" : ""} aria-pressed={mode === "lessons"} onClick={() => onMode("lessons")}>
             Coach lessons
           </button>
-          <button type="button" className={`ld-mode ${mode === "think" ? "is-on" : ""}`} onClick={() => onMode("think")}>
-            <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M5 20V11M12 20V5M19 20v-6" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" fill="none" /></svg>
+          <button type="button" className={mode === "think" ? "is-on" : ""} aria-pressed={mode === "think"} onClick={() => onMode("think")}>
             Think it through
           </button>
         </div>
-      </div>
-    </section>
+      </header>
+    </div>
   );
 }
 
 function Thumb({ fen, flipped }) {
   return (
-    <div className="ld-thumb" aria-hidden="true">
+    <div className="lx-board" aria-hidden="true">
       <Board fen={fen} flipped={flipped} showCoords={false} />
     </div>
   );
 }
 
-export default function LabDashboard({ mode, onMode, onBack, onLearn, onPlay, refreshKey = 0 }) {
+const sideName = (m) => (m.side === "white" ? "White" : "Black");
+
+const PlayIcon = () => (
+  <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M8 5l11 7-11 7z" fill="currentColor" /></svg>
+);
+
+export default function LabDashboard({ mode, onMode, onLearn, onPlay, refreshKey = 0 }) {
   const all = getMiddlegames().list;
   const [progress, setProgress] = useState({});
   const [saved, setSaved] = useState([]);
@@ -94,7 +98,12 @@ export default function LabDashboard({ mode, onMode, onBack, onLearn, onPlay, re
   const safePage = Math.min(page, pages - 1);
   const slice = shown.slice(safePage * PAGE_SIZE, safePage * PAGE_SIZE + PAGE_SIZE);
   const minutes = Math.max(1, Math.round(shown.reduce((sum, m) => sum + m.steps.length * 0.7, 0)));
-  const next = shown.find((m) => !progress[m.id]) || shown[0];
+
+  // "Continue learning": chune hue opening/level ka pehla adhoora lesson
+  const pool = all.filter((m) => (opening === "All" || m.opening === opening) && (level === "All" || m.level === level));
+  const next = pool.find((m) => !progress[m.id]) || pool[0] || all.find((m) => !progress[m.id]) || all[0];
+  const doneCount = all.filter((m) => progress[m.id]).length;
+  const percent = all.length ? Math.round((doneCount / all.length) * 100) : 0;
 
   function pick(setter) {
     return (value) => {
@@ -112,67 +121,92 @@ export default function LabDashboard({ mode, onMode, onBack, onLearn, onPlay, re
   }
 
   return (
-    <div className="ld">
-      <LabHero mode={mode} onMode={onMode} onBack={onBack} />
+    <div className="lx">
+      <LabHero mode={mode} onMode={onMode} />
 
-      <ChipRow items={openings} total={all.length} value={opening} onChange={pick(setOpening)} visible={VISIBLE_CHIPS} />
+      {next && (
+        <section className="lx-hero" aria-label="Continue learning">
+          <div className="lx-hero-board" key={next.id}>
+            <Thumb fen={next.startFen} flipped={next.side === "black"} />
+          </div>
+          <div className="lx-hero-copy">
+            <span className="lx-kicker">{progress[next.id] ? "Review a lesson" : "Continue learning"}</span>
+            <h3>{next.title}</h3>
+            <span className="lx-mut">{next.opening} · {next.level} · {sideName(next)} · {next.steps.length} moves</span>
+            <div className="lx-meter">
+              <span className="lx-bar"><span style={{ width: `${percent}%` }} /></span>
+              <span className="lx-mut">{doneCount} of {all.length} · {percent}%</span>
+            </div>
+          </div>
+          <button type="button" className="lx-gold lx-gold--big" onClick={() => onLearn?.(next.id)}>
+            <PlayIcon />
+            {progress[next.id] ? "Replay lesson" : "Start lesson"}
+          </button>
+        </section>
+      )}
 
-      <div className="ld-filters">
-        <div className="ld-seg" role="group" aria-label="Level">
+      <div className="lx-filters">
+        <select className="lx-select" aria-label="Opening" value={opening} onChange={(e) => pick(setOpening)(e.target.value)}>
+          <option value="All">All openings ({all.length})</option>
+          {openings.map((o) => (
+            <option key={o.name} value={o.name}>{o.name} ({o.count})</option>
+          ))}
+        </select>
+        <div className="lx-seg" role="group" aria-label="Level">
           {LEVELS.map((l) => (
             <button key={l} type="button" className={level === l ? "is-on" : ""} aria-pressed={level === l} onClick={() => pick(setLevel)(l)}>
               {l === "All" ? "All levels" : l}
             </button>
           ))}
         </div>
-        <div className="ld-seg" role="group" aria-label="Status">
+        <div className="lx-seg" role="group" aria-label="Status">
           {STATUS.map(([id, label]) => (
             <button key={id} type="button" className={status === id ? "is-on" : ""} aria-pressed={status === id} onClick={() => pick(setStatus)(id)}>
               {label}
             </button>
           ))}
         </div>
+        <span className="lx-count" aria-live="polite">
+          {shown.length} {shown.length === 1 ? "lesson" : "lessons"}
+          {shown.length > 0 && ` · about ${minutes} min`}
+        </span>
       </div>
 
       {shown.length === 0 ? (
-        <div className="qo-empty">
+        <div className="lx-empty">
           <h3>No lessons match these filters</h3>
-          <p>{status === "saved" ? "Tap the bookmark on a lesson to save it for later." : "Try another opening or level."}</p>
+          <p>{status === "saved" ? "Tap the bookmark on a lesson to save it for later." : "Try another opening, level or status."}</p>
         </div>
       ) : (
-        <div className="ld-grid">
-          {slice.map((m) => {
+        <div className="lx-grid lx-grid--lab" key={`${opening}-${level}-${status}-${safePage}`}>
+          {slice.map((m, i) => {
             const p = progress[m.id];
             const isSaved = saved.includes(m.id);
             return (
-              <article className="ld-card" key={m.id}>
-                <div className="ld-card-top">
-                  <span className="ld-plan">{m.plan}</span>
-                  <span className="ld-lvl">
-                    {m.level} · {m.side === "white" ? "White" : "Black"}
-                  </span>
+              <article className={`lx-card ${p ? "is-done" : ""}`} style={{ "--i": i }} key={m.id}>
+                <div className="lx-card-top">
+                  <span className="lx-pill">{m.plan}</span>
+                  <span className="lx-mut">{m.level} · {sideName(m)}</span>
                 </div>
-                <div className="ld-card-body">
+                <div className="lx-card-body">
                   <Thumb fen={m.startFen} flipped={m.side === "black"} />
-                  <div className="ld-card-text">
-                    <div className="ld-open">{m.opening}</div>
+                  <div className="lx-card-text">
+                    <span className="lx-mut">{m.opening}</span>
                     <h4>{m.title}</h4>
                     <p>{m.learn}</p>
-                    <div className="ld-meta">
-                      <span>{m.steps.length} moves</span>
-                      {p && <span className="ld-done">✓ Done{typeof p.best === "number" && p.best > 0 ? ` · best ${p.best}/${p.total}` : ""}</span>}
-                    </div>
+                    <span className="lx-mut">{m.steps.length} moves</span>
+                    {p && <span className="lx-done">✓ Done{typeof p.best === "number" && p.best > 0 ? ` · best ${p.best}/${p.total}` : ""}</span>}
                   </div>
                 </div>
-                <div className="ld-actions">
-                  <button type="button" className="ld-learn" onClick={() => onLearn?.(m.id)}>
-                    <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M8 5l11 7-11 7z" fill="currentColor" /></svg>
+                <div className="lx-actions">
+                  <button type="button" className="lx-gold" onClick={() => onLearn?.(m.id)}>
+                    <PlayIcon />
                     {p ? "Replay" : "Learn"}
                   </button>
-                  <button type="button" className="ld-play" onClick={() => onPlay?.(m.id)}>
+                  <button type="button" className="lx-line" onClick={() => onPlay?.(m.id)}>
                     Play position
                   </button>
-                  <button type="button" className={`ld-save ${isSaved ? "is-on" : ""}`} aria-pressed={isSaved} aria-label={isSaved ? "Remove from saved" : "Save lesson"} title={isSaved ? "Saved" : "Save for later"} onClick={() => onSave(m.id)}>
+                  <button type="button" className={`lx-line lx-save ${isSaved ? "is-on" : ""}`} aria-pressed={isSaved} aria-label={isSaved ? "Remove from saved" : "Save lesson"} title={isSaved ? "Saved" : "Save for later"} onClick={() => onSave(m.id)}>
                     <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M7 4h10v16l-5-3.5L7 20z" fill={isSaved ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" /></svg>
                   </button>
                 </div>
@@ -182,28 +216,17 @@ export default function LabDashboard({ mode, onMode, onBack, onLearn, onPlay, re
         </div>
       )}
 
-      <div className="ld-foot">
-        <div className="ld-count">
-          {shown.length} {shown.length === 1 ? "lesson" : "lessons"} · about {minutes} min
+      {pages > 1 && (
+        <div className="lx-pager" role="navigation" aria-label="Pages">
+          <button type="button" aria-label="Previous page" disabled={safePage === 0} onClick={() => setPage(safePage - 1)}>‹</button>
+          {Array.from({ length: pages }, (_, i) => (
+            <button key={i} type="button" className={i === safePage ? "is-on" : ""} aria-current={i === safePage ? "page" : undefined} onClick={() => setPage(i)}>
+              {i + 1}
+            </button>
+          ))}
+          <button type="button" aria-label="Next page" disabled={safePage >= pages - 1} onClick={() => setPage(safePage + 1)}>›</button>
         </div>
-
-        {pages > 1 && (
-          <div className="ld-pager" role="navigation" aria-label="Pages">
-            <button type="button" aria-label="Previous page" disabled={safePage === 0} onClick={() => setPage(safePage - 1)}>‹</button>
-            {Array.from({ length: pages }, (_, i) => (
-              <button key={i} type="button" className={i === safePage ? "is-on" : ""} aria-current={i === safePage ? "page" : undefined} onClick={() => setPage(i)}>
-                {i + 1}
-              </button>
-            ))}
-            <button type="button" aria-label="Next page" disabled={safePage >= pages - 1} onClick={() => setPage(safePage + 1)}>›</button>
-          </div>
-        )}
-
-        <button type="button" className="ld-continue" disabled={!next} onClick={() => next && onLearn?.(next.id)}>
-          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M8 5l11 7-11 7z" fill="currentColor" /></svg>
-          {next && progress[next.id] ? "Review a lesson" : "Continue learning"}
-        </button>
-      </div>
+      )}
     </div>
   );
 }

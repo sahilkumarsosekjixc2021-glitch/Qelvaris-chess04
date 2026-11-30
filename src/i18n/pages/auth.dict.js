@@ -1,5 +1,6 @@
 export const D = {
   es: {
+    "Forgot password?": "¿Olvidaste tu contraseña?",
     "Username must be 3–20 characters: lowercase letters, numbers or underscore.": "El usuario debe tener 3–20 caracteres: letras minúsculas, números o guion bajo.",
     "Password must contain at least 6 characters.": "La contraseña debe tener al menos 6 caracteres.",
     "Account created successfully!": "¡Cuenta creada con éxito!",
@@ -30,6 +31,7 @@ export const D = {
     "By continuing, you agree to use Qelvaris responsibly.": "Al continuar, aceptas usar Qelvaris de forma responsable.",
   },
   hi: {
+    "Forgot password?": "पासवर्ड भूल गए?",
     "Username must be 3–20 characters: lowercase letters, numbers or underscore.": "यूज़रनेम 3–20 अक्षरों का होना चाहिए: छोटे अक्षर, अंक या अंडरस्कोर।",
     "Password must contain at least 6 characters.": "पासवर्ड में कम से कम 6 अक्षर होने चाहिए।",
     "Account created successfully!": "खाता सफलतापूर्वक बन गया!",

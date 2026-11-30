@@ -16,6 +16,8 @@ import {
   VISION,
   FLARE_PLIES,
 } from "./forestEngine";
+import ForestIcon from "./ForestIcons";
+import ForestSetup from "./ForestSetup";
 import "./DarkForest.css";
 
 const LEVELS = [
@@ -36,6 +38,7 @@ export default function DarkForest({ onBack }) {
   const [selected, setSelected] = useState(null);
   const [aiThinking, setAiThinking] = useState(false);
   const [resultOpen, setResultOpen] = useState(true);
+  const [leaveOpen, setLeaveOpen] = useState(false);
 
   const dark = mode === "ai";
   const viewer = dark ? playerColor : game.turn;
@@ -180,81 +183,97 @@ export default function DarkForest({ onBack }) {
   /* ---------- setup screen ---------- */
   if (screen === "setup") {
     return (
-      <div className="df-root">
-        <div className="df-setup">
-          <h1>Dark Forest</h1>
-          <p className="df-lead">
-            Trees grow while you play and block the long moves. In the dark you only see pieces
-            within {VISION} squares of your own, until someone captures or gives check and lights
-            themselves up.
-          </p>
-
-          <div className="df-group">
-            <span>Opponent</span>
-            <div className="df-seg">
-              <button className={mode === "ai" ? "on" : ""} onClick={() => setMode("ai")}>
-                Forest AI (dark)
-              </button>
-              <button className={mode === "local" ? "on" : ""} onClick={() => setMode("local")}>
-                Two players (lit)
-              </button>
-            </div>
-          </div>
-
-          {mode === "ai" && (
-            <>
-              <div className="df-group">
-                <span>Your side</span>
-                <div className="df-seg">
-                  {[["w", "White"], ["b", "Black"], ["r", "Random"]].map(([id, label]) => (
-                    <button key={id} className={side === id ? "on" : ""} onClick={() => setSide(id)}>
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="df-group">
-                <span>AI level</span>
-                <div className="df-seg">
-                  {LEVELS.map((item, i) => (
-                    <button key={item.name} className={level === i + 1 ? "on" : ""} onClick={() => setLevel(i + 1)}>
-                      {item.name}
-                    </button>
-                  ))}
-                </div>
-                <small>{LEVELS[level - 1].hint}</small>
-              </div>
-            </>
-          )}
-
-          <div className="df-actions">
-            <button className="df-btn primary" onClick={startGame}>Enter the forest</button>
-            {onBack && <button className="df-btn" onClick={onBack}>Back</button>}
-          </div>
-        </div>
-      </div>
+      <ForestSetup
+        mode={mode}
+        onModeChange={setMode}
+        side={side}
+        onSideChange={setSide}
+        levels={LEVELS}
+        level={level}
+        onLevelChange={setLevel}
+        vision={VISION}
+        treeEvery={TREE_EVERY}
+        maxTrees={MAX_TREES}
+        onStart={startGame}
+        onBack={onBack}
+      />
     );
   }
 
   /* ---------- game screen ---------- */
+  const nameOf = (color) =>
+    dark ? (color === playerColor ? "You" : "Forest AI") : PLAYERS[color];
+  const colorName = (color) => (color === "w" ? "White" : "Black");
+  const oppColor = dark ? opposite(playerColor) : "b";
+  const meColor = dark ? playerColor : "w";
+
+  function requestExit() {
+    if (game.winner || !history.length) {
+      if (onBack) onBack();
+      else setScreen("setup");
+    } else {
+      setLeaveOpen(true);
+    }
+  }
+
+  const playerRow = (color) => {
+    const onMove = game.turn === color && !game.winner;
+    return (
+      <div className={`df-player ${onMove ? "on" : ""}`} key={color}>
+        <span className={`df-tile ${color}`}>{"♚\uFE0E"}</span>
+        <div>
+          <strong>{nameOf(color)}</strong>
+          <small>
+            {colorName(color)}
+            {dark && color !== playerColor ? ` · Level ${level}` : ""}
+            {onMove && dark && color !== playerColor && aiThinking ? " · thinking…" : ""}
+          </small>
+        </div>
+        {onMove && <i className="df-live" aria-label="On move" />}
+      </div>
+    );
+  };
+
   return (
     <div className="df-root">
+      <header className="df-top">
+        <nav className="df-crumbs" aria-label="Breadcrumb">
+          <ForestIcon name="gamepad" />
+          <button type="button" onClick={requestExit}>PLAY</button>
+          <i>/</i>
+          <b>DARK FOREST</b>
+        </nav>
+        <div className="df-pill">
+          <ForestIcon name={dark ? "moon" : "sun"} />
+          {dark ? "Darkness on" : "Darkness off"}
+        </div>
+        <button type="button" className="df-exit" onClick={requestExit}>
+          <ForestIcon name="exit" />Exit
+        </button>
+      </header>
+
       <div className="df-layout">
         <aside className="df-side">
-          <div className="df-card">
-            <h2>Forest</h2>
+          <section className="df-card">
+            <h2>PLAYERS</h2>
+            <div className="df-players">
+              {playerRow(oppColor)}
+              {playerRow(meColor)}
+            </div>
+          </section>
+          <section className="df-card">
+            <h2>FOREST</h2>
             <p className="df-big">{game.trees.length}<small> / {MAX_TREES} trees</small></p>
             <p>{treeText}</p>
-          </div>
-          <div className="df-card">
-            <h2>Light</h2>
+          </section>
+          <section className="df-card">
+            <h2>LIGHT</h2>
             <p>
               {dark
                 ? `You see ${VISION} squares around your pieces. Captures and checks light up the piece that made them for ${FLARE_PLIES} moves.`
                 : "Darkness is off in two-player mode."}
             </p>
-          </div>
+          </section>
         </aside>
 
         <main className="df-main">
@@ -294,27 +313,45 @@ export default function DarkForest({ onBack }) {
         </main>
 
         <aside className="df-side">
-          <div className="df-card">
-            <h2>Moves</h2>
+          <section className="df-card">
+            <h2>MOVES</h2>
             <ol className="df-log">
               {game.log.length === 0 && <li className="muted">No moves yet.</li>}
               {game.log.map((line, i) => (
                 <li key={i} className={line.startsWith("Tree") ? "tree" : ""}>{line}</li>
               ))}
             </ol>
-          </div>
+          </section>
           <div className="df-buttons">
-            <button className="df-btn" onClick={undo} disabled={!history.length || aiThinking}>Undo</button>
+            <button className="df-btn" onClick={undo} disabled={!history.length || aiThinking}>
+              <ForestIcon name="undo" />Undo
+            </button>
             {game.winner && !resultOpen ? (
               <button className="df-btn" onClick={() => setResultOpen(true)}>Result</button>
             ) : (
-              <button className="df-btn" onClick={resign} disabled={!!game.winner}>Resign</button>
+              <button className="df-btn" onClick={resign} disabled={!!game.winner}>
+                <ForestIcon name="flag" />Resign
+              </button>
             )}
-            <button className="df-btn" onClick={() => setScreen("setup")}>New game</button>
-            {onBack && <button className="df-btn" onClick={onBack}>Home</button>}
+            <button className="df-btn df-wide" onClick={() => setScreen("setup")}>
+              <ForestIcon name="plus" />New game
+            </button>
           </div>
         </aside>
       </div>
+
+      {leaveOpen && (
+        <div className="df-modal" role="dialog" aria-label="Leave match">
+          <div className="df-result-card">
+            <h2>Leave this game?</h2>
+            <p>Your current match will be lost.</p>
+            <div className="df-actions">
+              <button className="df-btn primary" onClick={() => { setLeaveOpen(false); if (onBack) onBack(); else setScreen("setup"); }}>Leave</button>
+              <button className="df-btn" onClick={() => setLeaveOpen(false)}>Keep playing</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

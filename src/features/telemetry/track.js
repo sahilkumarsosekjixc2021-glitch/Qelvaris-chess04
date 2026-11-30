@@ -56,7 +56,9 @@ function flush() {
       headers: {
         "Content-Type": "application/json",
         apikey: KEY,
-        Authorization: `Bearer ${KEY}`,
+        // Old anon keys are JWTs (eyJ...) and go in Authorization too. New "sb_publishable_..." keys are NOT JWTs:
+        // sending them as a Bearer token makes Supabase answer 401 "Invalid JWT", so only the apikey header is used.
+        ...(KEY.startsWith("eyJ") ? { Authorization: `Bearer ${KEY}` } : {}),
         Prefer: "return=minimal",
       },
       body: JSON.stringify(rows),

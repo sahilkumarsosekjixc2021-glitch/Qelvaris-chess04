@@ -10,10 +10,8 @@ import {
   DAILY_GOAL, dayStreak, dueIds, loadState, prettyTheme,
   recordAttempt, setBest, themeStats, todayCount,
 } from "./puzzleStore";
-import "./PracticePuzzles.css";
-import "./PracticeExtras.css";
 import "./ExploreForPractice.css";
-import "./PracticeLayout.css"; // naya layout + teal theme (sabse last)
+import "./PracticeLayout.css"; // Leak Lab Train jaisa layout (sabse last)
 
 // Build the puzzle's starting position from the supplied PGN.
 function createPosition(game, initialPly, firstSolutionMove) {
@@ -104,6 +102,9 @@ const PROMOTION_PIECES = [
    Ye sirf pehle puzzle ke liye hai. "Next puzzle" par chhota board wala spinner hi chalega. */
 const MIN_LOADER_MS = 0;
 
+/* Puzzle solve hone ke itni der (ms) baad agla puzzle apne aap aata hai */
+const AUTO_NEXT_MS = 1500;
+
 /* ---------- NAYA: puzzle sources, rating, Rush ---------- */
 const THEMES = [
   "fork", "pin", "skewer", "discoveredAttack", "doubleCheck", "hangingPiece", "trappedPiece",
@@ -178,6 +179,7 @@ export default function PracticePuzzles() {
   const reportedRef = useRef(false);
   const hintsRef = useRef(0);
   const startRef = useRef(Date.now());
+  const holdAutoRef = useRef(false); // Explore khola ho to auto-next ruk jaata hai
   const ownItemRef = useRef(null); // My Games: Leak Lab ki wo position jo abhi khul rahi hai
 
   useEffect(() => {
@@ -240,6 +242,7 @@ export default function PracticePuzzles() {
   async function loadPuzzle(src = source, th = theme, score = runRef.current.score) {
     reportedRef.current = false;
     hintsRef.current = 0;
+    holdAutoRef.current = false;
     setResult(null);
     setExploring(false);
     clearWrongMoveTimer();
@@ -317,7 +320,7 @@ export default function PracticePuzzles() {
       setSolution(data.puzzle.solution);
 
       setStatus("playing");
-      setMessage("Find the best move.");
+      setMessage("Look for checks, captures and threats first.");
       startRef.current = Date.now();
       setEverLoaded(true);
     } catch (error) {
@@ -693,6 +696,15 @@ export default function PracticePuzzles() {
   const done = status === "solved" || status === "revealed";
   const ex = useExplore(initialFen, exploring && done && !arcadeLive);
 
+  // Auto next: solve hote hi agla puzzle. Rush ka apna auto-next hai. "Next Puzzle" button bhi chalta hai.
+  const autoNext = status === "solved" && source !== "arcade" && !exploring;
+  useEffect(() => {
+    if (!autoNext || holdAutoRef.current) return undefined;
+    const id = setTimeout(() => loadPuzzle(), AUTO_NEXT_MS);
+    return () => clearTimeout(id); // button dabane ya mode badalne par timer cancel
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoNext]);
+
   const weak = useMemo(() => themeStats(snap).slice(0, 3), [snap]);
   const due = useMemo(() => dueIds(snap).length, [snap]);
   const today = useMemo(() => todayCount(snap), [snap]);
@@ -743,30 +755,27 @@ export default function PracticePuzzles() {
 
   const recent = useMemo(() => snap.attempts.slice(-10), [snap]);
   const turnSide = toMove === "w" ? "White" : "Black";
-  const turnLabel =
-    status === "solved" ? "SOLVED" : status === "revealed" ? "SOLUTION" : status === "error" ? "PROBLEM" : "YOUR TURN";
-  const turnTitle =
+  const turnTitle = arcadeIdle
+    ? run.state === "over"
+      ? `${ARCADE[variant].label} over. Score ${run.score}`
+      : "Pick a mode"
+    : status === "solved"
+    ? "Puzzle solved"
+    : status === "revealed"
+    ? "Review the solution"
+    : status === "error"
+    ? "Could not load the puzzle"
+    : status === "loading"
+    ? "Preparing your puzzle"
+    : `Find the best move for ${turnSide}`;
+
+  const msgTone =
     status === "solved"
-      ? "Puzzle solved"
-      : status === "revealed"
-      ? "Review the solution"
-      : status === "error"
-      ? "Could not load the puzzle"
-      : status === "loading"
-      ? "Preparing your puzzle"
-      : `Find the best move for ${turnSide}`;
-  const turnText =
-    status === "solved"
-      ? "Nice work. Open Explore to see the engine's view, or move on to the next puzzle."
-      : status === "revealed"
-      ? "Step through the full line with the arrows under the board."
-      : status === "error"
-      ? message
-      : status === "loading"
-      ? "One moment."
-      : puzzle?.own
-      ? "This is a mistake from one of your own games. Find the move you missed."
-      : "Look for checks, captures and threats first.";
+      ? "is-good"
+      : status === "error" || wrongMove
+      ? "is-bad"
+      : "";
+  const movesDone = Math.min(Math.ceil(step / 2), totalUser);
 
   if (!everLoaded || !minDone) {
     return (
@@ -784,89 +793,67 @@ export default function PracticePuzzles() {
 
   return (
     <section className="pp-page">
-      <div className="pp-tabs" role="tablist" aria-label="Puzzle mode">
-        {MODES.map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            aria-selected={tab === id}
-            className={`pp-tab ${tab === id ? "is-on" : ""}`}
-            onClick={() => selectSource(id)}
-          >
-            {label}
-          </button>
-        ))}
-        {source === "themes" && (
-          <select
-            className="pp-select"
-            aria-label="Theme"
-            value={theme}
-            onChange={(e) => {
-              setTheme(e.target.value);
-              loadPuzzle("themes", e.target.value);
-            }}
-          >
-            {THEMES.map((t) => (
-              <option key={t} value={t}>{prettyTheme(t)}</option>
+      <div className="lx-main px-main">
+        <header className="lx-info">
+          <div className="px-tabs" role="tablist" aria-label="Puzzle mode">
+            {MODES.map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={tab === id}
+                className={tab === id ? "is-on" : ""}
+                onClick={() => selectSource(id)}
+              >
+                {label}
+              </button>
             ))}
-          </select>
-        )}
-        {(source === "weak" || source === "review") && (
-          <span className="pp-chip">{source === "weak" ? "Training weak themes" : "Review queue"}</span>
-        )}
-      </div>
-
-      <div className="pp-kpis">
-        <div className="pp-kpi">
-          <div>
-            <span className="pp-label">PUZZLE RATING</span>
-            <div className="pp-kpi-val"><strong>{snap.rating}</strong></div>
-            <small>{snap.attempts.length < 20 ? "Provisional" : "Rated puzzles"}</small>
           </div>
-          {sparkline && (
-            <svg width="86" height="40" viewBox="0 0 190 64" preserveAspectRatio="none" role="img" aria-label="Rating trend">
-              <polyline points={sparkline} fill="none" stroke="#4fd1c5" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          )}
-        </div>
 
-        <div className="pp-kpi pp-kpi--col">
-          <span className="pp-label">DAILY GOAL</span>
-          <div className="pp-kpi-val"><strong>{Math.min(today, DAILY_GOAL)} / {DAILY_GOAL}</strong><small>puzzles today</small></div>
-          <div className="pp-progress-track"><div style={{ width: `${Math.min(100, (today / DAILY_GOAL) * 100)}%` }} /></div>
-        </div>
-
-        <div className="pp-kpi">
-          <div>
-            <span className="pp-label">DAY STREAK</span>
-            <div className="pp-kpi-val"><strong>{dayRun} {dayRun === 1 ? "day" : "days"}</strong></div>
-            <small>Solve one a day to keep it</small>
+          <div className="lx-tags">
+            {source === "themes" && (
+              <select
+                className="px-select"
+                aria-label="Theme"
+                value={theme}
+                onChange={(e) => {
+                  setTheme(e.target.value);
+                  loadPuzzle("themes", e.target.value);
+                }}
+              >
+                {THEMES.map((t) => (
+                  <option key={t} value={t}>{prettyTheme(t)}</option>
+                ))}
+              </select>
+            )}
+            {(source === "weak" || source === "review") && (
+              <span className="lx-chip">{source === "weak" ? "Training weak themes" : "Review queue"}</span>
+            )}
+            {puzzle && !arcadeIdle && (
+              <>
+                <span className={`lx-chip px-turn px-turn--${toMove}`}>
+                  <i /> {turnSide} to move
+                </span>
+                <span className="lx-chip">
+                  {puzzle.own ? `From your game: ${puzzle.leakTitle}` : `Puzzle #${puzzle.id} · ★ ${puzzle.rating}`}
+                </span>
+              </>
+            )}
           </div>
-        </div>
 
-        <div className="pp-kpi pp-kpi--col">
-          <span className="pp-label">SESSION ACCURACY</span>
-          <div className="pp-kpi-val"><strong>{accuracy}%</strong><small>{solved} solved · {wrong} wrong</small></div>
-          <div className="pp-progress-track"><div style={{ width: `${accuracy}%` }} /></div>
-        </div>
-      </div>
+          <h1>{turnTitle}</h1>
+        </header>
 
-      <div className="pp-layout">
-        <main className="pp-main-card">
+        <section className="lx-stage" aria-label="Puzzle board">
           {arcadeIdle ? (
-            <div className="pp-arcade">
-              <span className="pp-label">
-                {run.state === "over" ? `${ARCADE[variant].label.toUpperCase()} OVER` : "PLAY FOR FUN"}
-              </span>
-              <h2>{run.state === "over" ? `Score ${run.score}` : "Pick a mode"}</h2>
-              {run.state === "over" && run.record && <p className="pp-good">New personal best.</p>}
-              <p className="pp-description">
+            <div className="lx-panel px-arcade">
+              {run.state === "over" && run.record && <p className="px-good">New personal best.</p>}
+              <p className="lx-muted">
                 Rush and Streak do not change your puzzle rating. Missed puzzles still go to your review queue.
               </p>
-              <div className="pp-arcade-grid">
+              <div className="px-modes">
                 {Object.entries(ARCADE).map(([id, cfg]) => (
-                  <button key={id} type="button" className="pp-mode" onClick={() => startRun(id)}>
+                  <button key={id} type="button" className="px-mode" onClick={() => startRun(id)}>
                     <b>{cfg.label}</b>
                     <span>{cfg.blurb}</span>
                     <span>Best: {snap.bests[id] || 0}</span>
@@ -875,92 +862,46 @@ export default function PracticePuzzles() {
               </div>
             </div>
           ) : (
-            <>
-          <div className="pp-board-header">
-            <div>
-              <span className="pp-label">
-                CURRENT CHALLENGE
-              </span>
+            <div className={`lx-board px-board ${displayFen ? "" : "is-empty"}`}>
+              {displayFen && (
+                <Board
+                  fen={ex.active ? ex.fen : displayFen}
+                  flipped={initialFen.split(" ")[1] === "b"}
+                  selected={ex.active ? ex.selected : solutionMode ? null : selected}
+                  targets={
+                    ex.active
+                      ? ex.targets
+                      : solutionMode || wrongMove || pendingPromotion
+                      ? []
+                      : targets
+                  }
+                  lastMove={ex.active ? (ex.trail.length ? ex.lastMove : null) : solutionMode ? null : lastMove}
+                  arrow={ex.active ? ex.arrow : boardArrow}
+                  onSquareClick={ex.active ? ex.squareClick : handleSquare}
+                />
+              )}
 
-              <h2>
-                {puzzle
-                  ? puzzle.own
-                    ? puzzle.leakTitle
-                    : `Puzzle #${puzzle.id}`
-                  : "Preparing puzzle"}
-              </h2>
-            </div>
-
-            {puzzle && (
-              <div className="pp-rating">
-                {puzzle.own ? "From your game" : `★ ${puzzle.rating}`}
-              </div>
-            )}
-          </div>
-
-          {puzzle && (
-            <div className="pp-strip">
-              <span className={`pp-turn pp-turn--${toMove}`}>
-                <i /> {toMove === "w" ? "White" : "Black"} to move
-              </span>
-
-              <div className="pp-steps" aria-label="Puzzle progress">
-                <div className="pp-steps-bar">
-                  <div style={{ width: `${stepPct}%` }} />
+              {status === "loading" && (
+                <div className="px-overlay">
+                  <div className="px-loader" />
+                  <span>Preparing your puzzle...</span>
                 </div>
-                <small>{Math.min(Math.ceil(step / 2), totalUser)} / {totalUser} moves</small>
-              </div>
-            </div>
-          )}
-
-          {arcadeLive && (
-            <p className="pp-hud">
-              {ARCADE[variant].seconds > 0 && <b>{clock(run.left)}</b>}
-              <span>Score {run.score}</span>
-              <span>Strikes {run.strikes}/{ARCADE[variant].strikes}</span>
-            </p>
-          )}
-
-          <div className="pp-board-wrapper">
-            {displayFen && (
-              <Board
-                fen={ex.active ? ex.fen : displayFen}
-                flipped={initialFen.split(" ")[1] === "b"}
-                selected={ex.active ? ex.selected : solutionMode ? null : selected}
-                targets={
-                  ex.active
-                    ? ex.targets
-                    : solutionMode || wrongMove || pendingPromotion
-                    ? []
-                    : targets
-                }
-                lastMove={ex.active ? (ex.trail.length ? ex.lastMove : null) : solutionMode ? null : lastMove}
-                arrow={ex.active ? ex.arrow : boardArrow}
-                onSquareClick={ex.active ? ex.squareClick : handleSquare}
-              />
-            )}
-
-            {status === "loading" && (
-              <div className="pp-overlay">
-                <div className="pp-loader" />
-                <span>Preparing your puzzle...</span>
-              </div>
-            )}
+              )}
 
             {pendingPromotion && (
-              <div className="pp-promo">
-                <div className="pp-promo-box">
-                  <div className="pp-promo-title">Promote your pawn</div>
-                  <div className="pp-promo-sub">Choose your promotion piece</div>
+              <div className="px-promo">
+                <div className="px-promo-box">
+                  <div className="px-promo-title">Promote your pawn</div>
+                  <div className="px-promo-sub">Choose your promotion piece</div>
 
-                  <div className="pp-promo-grid">
+                  <div className="px-promo-grid">
                     {PROMOTION_PIECES.filter((piece) =>
                       pendingPromotion.options.includes(piece.value)
                     ).map((piece) => (
                       <button
                         key={piece.value}
                         type="button"
-                        className="pp-promo-btn"
+                        className="px-promo-btn"
                         onClick={() => handlePromotionChoice(piece.value)}
                         aria-label={`Promote to ${piece.label}`}
                       >
@@ -972,266 +913,312 @@ export default function PracticePuzzles() {
                 </div>
               </div>
             )}
-          </div>
+            </div>
+          )}
+        </section>
 
-          {solutionMode && (
-            <div className="pp-solution-navigation">
-              <div className="pp-solution-heading">
-                <div>
-                  <span className="pp-label">
-                    SOLUTION REVIEW
-                  </span>
+        <aside className="lx-side">
+          {!arcadeIdle && (
+            <div className="px-play">
+              {arcadeLive && (
+                <p className="px-hud">
+                  {ARCADE[variant].seconds > 0 && <b>{clock(run.left)}</b>}
+                  <span>Score {run.score}</span>
+                  <span>Strikes {run.strikes}/{ARCADE[variant].strikes}</span>
+                </p>
+              )}
 
-                  <strong>
-                    {solutionIndex === 0
-                      ? "Starting position"
-                      : `Move ${solutionIndex} of ${solution.length}`}
-                  </strong>
+              {puzzle && (
+                <div className="px-progress">
+                  <div className="lx-meter">
+                    <div className="is-warn" style={{ width: `${stepPct}%` }} />
+                  </div>
+                  <span className="lx-k">{movesDone} / {totalUser} moves</span>
                 </div>
+              )}
 
-                <span className="pp-move-counter">
-                  {solutionIndex}/{solution.length}
-                </span>
+              <div className={`lx-msg ${msgTone}`} role="status">
+                {message}
+                {autoNext && !holdAutoRef.current && (
+                  <p className="px-result">Next puzzle coming up...</p>
+                )}
+                {result && done && !arcadeLive && (
+                  <p className="px-result">
+                    {result.rated
+                      ? `Puzzle rating ${result.delta >= 0 ? "+" : "−"}${Math.abs(result.delta)} → ${result.rating}.`
+                      : result.own
+                        ? "Saved to your Leak Lab schedule."
+                        : "Rush results do not change your rating."}
+                    {!result.ok && (result.own ? " It comes back today in Leak Lab." : " This puzzle will come back in your review queue tomorrow.")}
+                  </p>
+                )}
               </div>
 
-              <div className="pp-solution-move">
-                {reviewMove
-                  ? `${reviewMove.slice(0, 2)} → ${reviewMove.slice(2, 4)}`
-                  : "Review the starting position"}
-              </div>
+              {solutionMode && (
+                <div className="px-sol">
+                  <div className="px-sol-head">
+                    <div>
+                      <span className="lx-k">
+                        SOLUTION REVIEW
+                      </span>
 
-              <div className="pp-navigation-buttons">
-                <button
-                  className="pp-nav-arrow"
-                  disabled={solutionIndex === 0}
-                  onClick={() => navigateSolution(-1)}
-                  aria-label="Previous solution move"
-                >
-                  ← Previous
-                </button>
-
-                <button
-                  className="pp-nav-arrow"
-                  disabled={solutionIndex === solution.length}
-                  onClick={() => navigateSolution(1)}
-                  aria-label="Next solution move"
-                >
-                  Next →
-                </button>
-              </div>
-            </div>
-          )}
-
-          <div
-            className={`pp-status pp-status-${status}`}
-            role="status"
-          >
-            <span className="pp-status-dot" />
-            <span>{message}</span>
-          </div>
-
-          <div className="pp-controls" style={arcadeLive ? { display: "none" } : undefined}>
-            {status === "playing" && (
-              <>
-                <button
-                  className="pp-btn pp-btn-secondary"
-                  onClick={showHint}
-                  disabled={wrongMove || !!pendingPromotion}
-                >
-                  ✦ Hint
-                </button>
-
-                <button
-                  className="pp-btn pp-btn-secondary"
-                  onClick={retryPuzzle}
-                  disabled={wrongMove}
-                >
-                  ↺ Retry
-                </button>
-
-                <button
-                  className="pp-btn pp-btn-gold"
-                  onClick={showSolution}
-                  disabled={wrongMove}
-                >
-                  Show Solution
-                </button>
-              </>
-            )}
-
-            {status === "solved" && (
-              <>
-                <button
-                  className="pp-btn pp-btn-secondary"
-                  onClick={retryPuzzle}
-                >
-                  ↺ Play Again
-                </button>
-
-                <button
-                  className="pp-btn pp-btn-gold"
-                  onClick={() => loadPuzzle()}
-                >
-                  Next Puzzle →
-                </button>
-              </>
-            )}
-
-            {status === "revealed" && (
-              <>
-                <button
-                  className="pp-btn pp-btn-secondary"
-                  onClick={retryPuzzle}
-                >
-                  ↺ Try Again
-                </button>
-
-                <button
-                  className="pp-btn pp-btn-gold"
-                  onClick={() => loadPuzzle()}
-                >
-                  Next Puzzle →
-                </button>
-              </>
-            )}
-
-            {status === "error" && (
-              <button
-                className="pp-btn pp-btn-gold"
-                onClick={() => loadPuzzle()}
-              >
-                Try Again →
-              </button>
-            )}
-
-            {status === "loading" && (
-              <button
-                className="pp-btn pp-btn-secondary"
-                disabled
-              >
-                Loading...
-              </button>
-            )}
-          </div>
-
-          {done && !arcadeLive && (
-            <div className="pp-controls">
-              <button type="button" className="pp-btn pp-btn-secondary" onClick={() => setExploring((v) => !v)}>
-                {exploring ? "Close Explore" : "Open in Explore"}
-              </button>
-            </div>
-          )}
-
-          {ex.active && (
-            <div className="pp-explore">
-              <ExplorePanel ex={ex} />
-            </div>
-          )}
-            </>
-          )}
-        </main>
-
-        <aside className="pp-side">
-          <section className="pp-panel pp-turncard">
-            <span className="pp-label">{turnLabel}</span>
-            <h2>{turnTitle}</h2>
-            <p className="pp-description">{turnText}</p>
-
-            {result && done && !arcadeLive && (
-              <p className={`pp-result ${result.ok ? "is-win" : "is-miss"}`}>
-                {result.rated
-                  ? `Puzzle rating ${result.delta >= 0 ? "+" : "−"}${Math.abs(result.delta)} → ${result.rating}.`
-                  : result.own
-                    ? "Saved to your Leak Lab schedule."
-                    : "Rush results do not change your rating."}
-                {!result.ok && (result.own ? " It comes back today in Leak Lab." : " This puzzle will come back in your review queue tomorrow.")}
-              </p>
-            )}
-
-            {themes.length > 0 ? (
-              <div className="pp-tags">
-                {themes.map((t) => (
-                  <span key={t}>{prettyTheme(t)}</span>
-                ))}
-              </div>
-            ) : (
-              <p className="pp-fine">
-                {status === "loading"
-                  ? "Loading themes..."
-                  : themesAll.length
-                  ? "Tactical themes stay hidden until you finish the puzzle."
-                  : "No themes available."}
-              </p>
-            )}
-          </section>
-
-          <div className="pp-pair">
-            <section className="pp-panel">
-              <span className="pp-label">WEAK THEMES</span>
-              {weak.length ? (
-                <div className="pp-weak">
-                  {weak.map((t) => (
-                    <div key={t.theme}>
-                      <div className="pp-weak-row">
-                        <span>{prettyTheme(t.theme)}</span>
-                        <small>{t.pct}% solved · {t.tried} tried</small>
-                      </div>
-                      <div className="pp-progress-track"><div style={{ width: `${t.pct}%` }} /></div>
+                      <strong>
+                        {solutionIndex === 0
+                          ? "Starting position"
+                          : `Move ${solutionIndex} of ${solution.length}`}
+                      </strong>
                     </div>
+
+                    <span className="lx-k">
+                      {solutionIndex}/{solution.length}
+                    </span>
+                  </div>
+
+                  <div className="px-sol-move">
+                    {reviewMove
+                      ? `${reviewMove.slice(0, 2)} → ${reviewMove.slice(2, 4)}`
+                      : "Review the starting position"}
+                  </div>
+
+                  <div className="lx-actions">
+                    <button
+                      type="button"
+                      className="ll-btn"
+                      disabled={solutionIndex === 0}
+                      onClick={() => navigateSolution(-1)}
+                      aria-label="Previous solution move"
+                    >
+                      ← Previous
+                    </button>
+
+                    <button
+                      type="button"
+                      className="ll-btn"
+                      disabled={solutionIndex === solution.length}
+                      onClick={() => navigateSolution(1)}
+                      aria-label="Next solution move"
+                    >
+                      Next →
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {!arcadeLive && (
+                <div className="lx-actions">
+                  {status === "playing" && (
+                    <>
+                      <button
+                        type="button"
+                        className="ll-btn"
+                        onClick={showHint}
+                        disabled={wrongMove || !!pendingPromotion}
+                      >
+                        ✦ Hint
+                      </button>
+
+                      <button
+                        type="button"
+                        className="ll-btn"
+                        onClick={retryPuzzle}
+                        disabled={wrongMove}
+                      >
+                        ↺ Retry
+                      </button>
+
+                      <button
+                        type="button"
+                        className="ll-btn ll-btn--primary"
+                        onClick={showSolution}
+                        disabled={wrongMove}
+                      >
+                        Show Solution
+                      </button>
+                    </>
+                  )}
+
+                  {status === "solved" && (
+                    <>
+                      <button
+                        type="button"
+                        className="ll-btn"
+                        onClick={retryPuzzle}
+                      >
+                        ↺ Play Again
+                      </button>
+
+                      <button
+                        type="button"
+                        className="ll-btn ll-btn--primary"
+                        onClick={() => loadPuzzle()}
+                      >
+                        Next Puzzle →
+                      </button>
+                    </>
+                  )}
+
+                  {status === "revealed" && (
+                    <>
+                      <button
+                        type="button"
+                        className="ll-btn"
+                        onClick={retryPuzzle}
+                      >
+                        ↺ Try Again
+                      </button>
+
+                      <button
+                        type="button"
+                        className="ll-btn ll-btn--primary"
+                        onClick={() => loadPuzzle()}
+                      >
+                        Next Puzzle →
+                      </button>
+                    </>
+                  )}
+
+                  {status === "error" && (
+                    <button
+                      type="button"
+                      className="ll-btn ll-btn--primary"
+                      onClick={() => loadPuzzle()}
+                    >
+                      Try Again →
+                    </button>
+                  )}
+
+                  {status === "loading" && (
+                    <button
+                      type="button"
+                      className="ll-btn"
+                      disabled
+                    >
+                      Loading...
+                    </button>
+                  )}
+
+                  {done && (
+                    <button type="button" className="ll-btn" onClick={() => {
+                      holdAutoRef.current = true;
+                      setExploring((v) => !v);
+                    }}>
+                      {exploring ? "Close Explore" : "Open in Explore"}
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {ex.active && (
+                <div className="pp-explore">
+                  <ExplorePanel ex={ex} />
+                </div>
+              )}
+
+              {themes.length > 0 ? (
+                <div className="px-themes">
+                  {themes.map((t) => (
+                    <span key={t}>{prettyTheme(t)}</span>
                   ))}
                 </div>
               ) : (
-                <p className="pp-description">Solve at least 5 puzzles of a theme and your weakest ones will show up here.</p>
+                themesAll.length > 0 && (
+                  <p className="px-note">Tactical themes stay hidden until you finish the puzzle.</p>
+                )
               )}
+            </div>
+          )}
+
+          <dl className="px-stats">
+            <div>
+              <dt>Rating</dt>
+              <dd>{snap.rating}</dd>
+              {sparkline ? (
+                <svg viewBox="0 0 190 64" preserveAspectRatio="none" role="img" aria-label="Rating trend">
+                  <polyline points={sparkline} />
+                </svg>
+              ) : (
+                <small>{snap.attempts.length < 20 ? "Provisional" : "Rated puzzles"}</small>
+              )}
+            </div>
+            <div>
+              <dt>Today</dt>
+              <dd>{Math.min(today, DAILY_GOAL)} / {DAILY_GOAL}</dd>
+              <small>daily goal</small>
+            </div>
+            <div>
+              <dt>Day streak</dt>
+              <dd>{dayRun}</dd>
+              <small>{dayRun === 1 ? "day" : "days"}</small>
+            </div>
+            <div>
+              <dt>Accuracy</dt>
+              <dd>{accuracy}%</dd>
+              <small>{solved} solved · {wrong} wrong</small>
+            </div>
+          </dl>
+        </aside>
+
+        <div className="px-more">
+          <section className="px-block">
+            <div className="px-head">
+              <h3>Weak themes</h3>
               <button
                 type="button"
-                className="pp-btn pp-btn-gold pp-block"
+                className="ll-btn px-small"
                 disabled={!weak.length || !canUse("weak")}
                 onClick={() => selectSource("weak")}
               >
-                Train my weak themes
+                Train weak themes
               </button>
-            </section>
+            </div>
+            {weak.length ? (
+              <ul className="px-weak">
+                {weak.map((t) => (
+                  <li key={t.theme}>
+                    <span>{prettyTheme(t.theme)}</span>
+                    <div className="lx-meter"><div className="is-warn" style={{ width: `${t.pct}%` }} /></div>
+                    <small>{t.pct}% of {t.tried}</small>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="px-note">Solve at least 5 puzzles of a theme and your weakest ones will show up here.</p>
+            )}
+          </section>
 
-            <section className="pp-panel">
-              <span className="pp-label">REVIEW QUEUE</span>
-              <div className="pp-bignum"><strong>{due}</strong><span>due today</span></div>
-              <p className="pp-description">
-                Missed puzzles come back after 1, 3 and 7 days until you solve them cleanly.
-              </p>
+          <section className="px-block">
+            <div className="px-head">
+              <h3>Review queue: {due} due</h3>
               <button
                 type="button"
-                className="pp-btn pp-btn-secondary pp-block"
+                className="ll-btn px-small"
                 disabled={!due || !canUse("review")}
                 onClick={() => selectSource("review")}
               >
                 Start review
               </button>
-            </section>
-          </div>
+            </div>
+            <p className="px-note">Missed puzzles come back after 1, 3 and 7 days until you solve them cleanly.</p>
+          </section>
 
-          <section className="pp-panel pp-recent">
-            <div className="pp-recent-head">
-              <span className="pp-label">RECENT PUZZLES</span>
-              <small>Streak {streak} this session</small>
+          <section className="px-block">
+            <div className="px-head">
+              <h3>Recent puzzles</h3>
+              <span className="lx-k">Streak {streak} this session</span>
             </div>
             {recent.length ? (
-              <div className="pp-dots">
+              <div className="px-dots">
                 {recent.map((a, i) => (
-                  <span
-                    key={i}
-                    className={`pp-dot ${a.ok ? "is-win" : "is-miss"}`}
-                    aria-label={a.ok ? "Solved" : "Missed"}
-                  >
+                  <span key={i} className={a.ok ? "is-win" : "is-miss"} aria-label={a.ok ? "Solved" : "Missed"}>
                     {a.ok ? "✓" : "✕"}
                   </span>
                 ))}
               </div>
             ) : (
-              <p className="pp-description">Your last 10 puzzles will show up here.</p>
+              <p className="px-note">Your last 10 puzzles will show up here.</p>
             )}
           </section>
-        </aside>
+        </div>
       </div>
     </section>
   );
